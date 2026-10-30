@@ -38,7 +38,7 @@ uvicorn app.main:app --reload
 python -m pytest -q
 ```
 
-Текущие тесты проверяют конфигурацию, метаданные модели, рендеринг главной страницы, health endpoints, Redis session service и API заявок. Форма отправляет JSON на `POST /api/applications` с полями `name`, `company`, `contact`, `description`; скрытое поле `website` служит honeypot-проверкой и не сохраняет заполненные ботом заявки. Заявки сохраняются в PostgreSQL; уведомления в Telegram, AI-чат и RAG пока не подключены.
+Текущие тесты проверяют конфигурацию, метаданные модели, рендеринг главной страницы, health endpoints, Redis session service, API заявок и Telegram уведомления. Форма отправляет JSON на `POST /api/applications` с полями `name`, `company`, `contact`, `description`; скрытое поле `website` служит honeypot-проверкой и не сохраняет заполненные ботом заявки. После сохранения заявки приложение отправляет уведомление администратору Telegram. Заполните `TELEGRAM_BOT_TOKEN` и `TELEGRAM_ADMIN_CHAT_ID` в локальном `.env`; не добавляйте реальные значения в Git. Ошибка уведомления не отменяет сохранение заявки. AI-чат и RAG пока не подключены.
 
 ## Production
 

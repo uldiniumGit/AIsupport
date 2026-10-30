@@ -14,6 +14,7 @@ from app.database import get_db_session
 from app.models import Application
 from app.schemas.application import ApplicationCreate, ApplicationCreated
 from app.services.application_service import ApplicationService
+from app.services.notification_service import TelegramNotificationService
 from app.services.rate_limit_service import RateLimitExceeded, RateLimiter, request_identity
 from app.services.session_service import SessionService, create_redis_client
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -38,6 +39,11 @@ def get_session_service() -> SessionService:
 
 application_service = ApplicationService()
 rate_limiter = RateLimiter(redis_client)
+notification_service = TelegramNotificationService(
+    settings.telegram_bot_token,
+    settings.telegram_admin_chat_id,
+    timeout_seconds=settings.telegram_http_timeout_seconds,
+)
 
 
 @asynccontextmanager
@@ -92,6 +98,7 @@ async def create_application(
     except SQLAlchemyError as exc:
         await session.rollback()
         raise HTTPException(status_code=503, detail="Не удалось сохранить заявку. Попробуйте позже.") from exc
+    await notification_service.notify_application(application)
     return ApplicationCreated(id=application.id)
 
 

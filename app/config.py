@@ -34,6 +34,7 @@ class Settings(BaseSettings):
 
     telegram_bot_token: SecretStr = SecretStr("")
     telegram_admin_chat_id: str = ""
+    telegram_http_timeout_seconds: float = Field(default=5.0, gt=0, le=30)
 
     session_ttl_seconds: int = Field(default=3600, ge=1800, le=3600)
     session_cookie_name: str = "ai_support_session"

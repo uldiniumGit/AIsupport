@@ -28,6 +28,7 @@ def test_create_application_persists_and_returns_confirmation() -> None:
     with (
         patch("app.main.rate_limiter.check", new_callable=AsyncMock),
         patch("app.main.application_service.create", new_callable=AsyncMock, side_effect=create),
+        patch("app.main.notification_service.notify_application", new_callable=AsyncMock, return_value=True) as notify,
         TestClient(app) as client,
     ):
         response = client.post(
@@ -46,6 +47,7 @@ def test_create_application_persists_and_returns_confirmation() -> None:
         "id": 42,
         "message": "Заявка принята. Мы свяжемся с вами по указанному контакту.",
     }
+    notify.assert_awaited_once()
 
 
 def test_create_application_rejects_invalid_input() -> None:
@@ -137,6 +139,7 @@ def test_create_application_rolls_back_on_database_error() -> None:
             new_callable=AsyncMock,
             side_effect=SQLAlchemyError("database unavailable"),
         ),
+        patch("app.main.notification_service.notify_application", new_callable=AsyncMock) as notify,
         TestClient(app) as client,
     ):
         response = client.post(
@@ -147,3 +150,33 @@ def test_create_application_rolls_back_on_database_error() -> None:
 
     assert response.status_code == 503
     assert session.rollback.await_count == 1
+    notify.assert_not_awaited()
+
+
+def test_telegram_failure_does_not_undo_saved_application() -> None:
+    session = FakeSession()
+
+    async def fake_db_session():
+        yield session
+
+    async def create(*_args):
+        return type("SavedApplication", (), {"id": 43})()
+
+    app.dependency_overrides[get_db_session] = fake_db_session
+    with (
+        patch("app.main.rate_limiter.check", new_callable=AsyncMock),
+        patch("app.main.application_service.create", new_callable=AsyncMock, side_effect=create) as persist,
+        patch("app.main.notification_service.notify_application", new_callable=AsyncMock, return_value=False) as notify,
+        TestClient(app) as client,
+    ):
+        response = client.post(
+            "/api/applications",
+            json={"name": "Alex", "contact": "alex@example.test"},
+        )
+    app.dependency_overrides.clear()
+
+    assert response.status_code == 201
+    assert response.json()["id"] == 43
+    persist.assert_awaited_once()
+    notify.assert_awaited_once()
+    session.rollback.assert_not_awaited()
