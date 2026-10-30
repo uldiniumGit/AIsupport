@@ -1,7 +1,7 @@
 from functools import lru_cache
 import re
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     app_secret_key: SecretStr = SecretStr("")
 
     openrouter_api_key: SecretStr = SecretStr("")
-    openrouter_chat_model: str = ""
+    openrouter_chat_model: str = "openai/gpt-6-luna"
     openrouter_embedding_model: str = "openai/text-embedding-3-small"
     openrouter_http_referer: str = ""
     openrouter_app_title: str = "AI Support"
@@ -27,7 +27,7 @@ class Settings(BaseSettings):
 
     qdrant_url: str = "http://qdrant:6333"
     qdrant_api_key: SecretStr = SecretStr("")
-    qdrant_collection: str = "ai_support_demo_text_embedding_3_small"
+    qdrant_collection: str = "ai_support_demo_openai_text_embedding_3_small"
     qdrant_vector_size: int = Field(default=1536, gt=0)
     knowledge_dir: str = "knowledge/demo"
     qdrant_retrieval_limit: int = Field(default=5, ge=1, le=20)
@@ -55,11 +55,17 @@ class Settings(BaseSettings):
     chunk_size: int = Field(default=800, ge=100, le=5000)
     chunk_overlap: int = Field(default=100, ge=0, le=1000)
 
+    @field_validator("session_cookie_secure", mode="before")
+    @classmethod
+    def blank_cookie_setting_uses_default(cls, value: object) -> object:
+        return None if value == "" else value
+
     @model_validator(mode="after")
     def overlap_must_be_smaller_than_chunk_size(self) -> "Settings":
         if self.chunk_overlap >= self.chunk_size:
             raise ValueError("chunk_overlap must be smaller than chunk_size")
         return self
+
 
 
 

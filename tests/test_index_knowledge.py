@@ -39,7 +39,7 @@ def test_index_embeds_and_replaces_chunks_then_closes_clients(tmp_path: Path) ->
         _env_file=None,
         openrouter_api_key="test-key",
         openrouter_embedding_model="openai/text-embedding-3-small",
-        qdrant_collection="ai_support_demo_text_embedding_3_small",
+        qdrant_collection="ai_support_demo_openai_text_embedding_3_small",
     )
     qdrant = AsyncMock()
     qdrant.remove_missing_documents = AsyncMock()
