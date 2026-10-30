@@ -1,7 +1,7 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import Cookie, FastAPI, HTTPException, Request, Response
+from fastapi import Cookie, Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -10,7 +10,13 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.config import get_settings
 from app.database import DatabaseUnavailable, database
+from app.database import get_db_session
+from app.models import Application
+from app.schemas.application import ApplicationCreate, ApplicationCreated
+from app.services.application_service import ApplicationService
+from app.services.rate_limit_service import RateLimitExceeded, RateLimiter, request_identity
 from app.services.session_service import SessionService, create_redis_client
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -30,6 +36,10 @@ def get_session_service() -> SessionService:
     )
 
 
+application_service = ApplicationService()
+rate_limiter = RateLimiter(redis_client)
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     await database.connect(settings.database_url)
@@ -47,6 +57,42 @@ app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 @app.get("/", response_class=HTMLResponse, include_in_schema=False)
 async def home(request: Request) -> HTMLResponse:
     return templates.TemplateResponse(request, "index.html")
+
+
+@app.post(
+    "/api/applications",
+    response_model=ApplicationCreated,
+    status_code=201,
+    tags=["applications"],
+)
+async def create_application(
+    data: ApplicationCreate,
+    request: Request,
+    session: AsyncSession = Depends(get_db_session),
+) -> ApplicationCreated:
+    identity = request_identity(request.client.host if request.client else None)
+    try:
+        await rate_limiter.check(
+            "applications",
+            identity,
+            limit=settings.application_rate_limit_per_hour,
+            window_seconds=3600,
+        )
+    except RateLimitExceeded as exc:
+        raise HTTPException(status_code=429, detail="Слишком много заявок. Попробуйте позже.") from exc
+    except RedisError as exc:
+        raise HTTPException(status_code=503, detail="Форма временно недоступна.") from exc
+
+    if data.website:
+        # Report success to bots without persisting honeypot submissions.
+        return ApplicationCreated(id=0)
+
+    try:
+        application: Application = await application_service.create(session, data)
+    except SQLAlchemyError as exc:
+        await session.rollback()
+        raise HTTPException(status_code=503, detail="Не удалось сохранить заявку. Попробуйте позже.") from exc
+    return ApplicationCreated(id=application.id)
 
 
 def set_session_cookie(response: Response, session_id: str) -> None:

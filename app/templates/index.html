@@ -126,11 +126,29 @@
 
       <section class="contact-section" id="contact">
         <div class="contact-copy"><p class="eyebrow">ЕСТЬ ЗАДАЧА ДЛЯ AI?</p><h2>Давайте разберёмся,<br><em>подойдёт ли бот.</em></h2><p>Расскажите, кому и в каком канале нужна поддержка. Обсудим данные, ограничения и возможный план внедрения.</p></div>
-        <div class="contact-placeholder"><span class="form-mark" aria-hidden="true">↗</span><strong>Форма заявки</strong><p>Подключение сохранения заявок и уведомлений запланировано следующим этапом.</p><a class="button button-light" href="mailto:hello@aisupport.example">Написать по email <span aria-hidden="true">↗</span></a></div>
+        <div class="contact-placeholder">
+          <form class="application-form" id="application-form">
+            <label for="application-name">Имя *</label>
+            <input id="application-name" name="name" autocomplete="name" maxlength="120" required>
+            <label for="application-company">Компания</label>
+            <input id="application-company" name="company" autocomplete="organization" maxlength="160">
+            <label for="application-contact">Telegram, телефон или email *</label>
+            <input id="application-contact" name="contact" autocomplete="email" maxlength="320" required>
+            <label for="application-description">Коротко о задаче</label>
+            <textarea id="application-description" name="description" maxlength="5000" rows="3"></textarea>
+            <div class="form-trap" aria-hidden="true">
+              <label for="application-website">Website</label>
+              <input id="application-website" name="website" tabindex="-1" autocomplete="off">
+            </div>
+            <button class="button button-light" type="submit">Отправить заявку <span aria-hidden="true">↗</span></button>
+            <p class="form-feedback" id="application-feedback" role="status" aria-live="polite"></p>
+          </form>
+        </div>
       </section>
     </main>
 
     <footer class="site-footer"><a class="wordmark" href="#top">AI<span>/</span>SUPPORT</a><span>Индивидуальная разработка AI-поддержки</span><a href="#top">Наверх ↑</a></footer>
     <a class="floating-cta" href="#contact">Обсудить проект <span aria-hidden="true">↗</span></a>
+    <script src="{{ url_for('static', path='/js/application.js') }}" defer></script>
   </body>
 </html>
