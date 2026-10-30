@@ -12,17 +12,18 @@ EXPECTED_DOCUMENTS = {
 }
 
 
-def test_demo_knowledge_contains_expected_documents_and_explicit_fiction_label() -> None:
+def test_service_knowledge_contains_expected_documents_and_ai_support_facts() -> None:
     documents = {path.name for path in KNOWLEDGE_DIR.glob("*.md")}
 
     assert documents == EXPECTED_DOCUMENTS
     for path in KNOWLEDGE_DIR.glob("*.md"):
-        text = path.read_bytes().decode("utf-8")
-        assert "Демонстрационные данные".encode("utf-8") in path.read_bytes()
-        assert "вымышлен" in text.lower()
+        assert path.read_bytes().startswith(b"# ")
+    company = (KNOWLEDGE_DIR / "company.md").read_bytes().decode("utf-8")
+    assert "индивидуальную разработку" in company
+    assert "не SaaS-платформа" in company
 
 
-def test_demo_support_rules_protect_against_invention_and_prompt_injection() -> None:
+def test_support_rules_protect_against_invention_and_prompt_injection() -> None:
     rules = (KNOWLEDGE_DIR / "support_rules.md").read_text(encoding="utf-8").lower()
 
     assert "не выдумывайте" in rules
