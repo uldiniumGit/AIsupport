@@ -10,10 +10,12 @@ services:
       OPENROUTER_EMBEDDING_MODEL: ${OPENROUTER_EMBEDDING_MODEL:-openai/text-embedding-3-small}
       OPENROUTER_HTTP_REFERER: ${OPENROUTER_HTTP_REFERER:-}
       OPENROUTER_APP_TITLE: ${OPENROUTER_APP_TITLE:-AI Support}
+      OPENROUTER_TIMEOUT_SECONDS: ${OPENROUTER_TIMEOUT_SECONDS:-30}
       QDRANT_URL: ${QDRANT_URL:-http://qdrant:6333}
       QDRANT_API_KEY: ${QDRANT_API_KEY:-}
-      QDRANT_COLLECTION: ${QDRANT_COLLECTION:-ai_support_demo}
+      QDRANT_COLLECTION: ${QDRANT_COLLECTION:-ai_support_demo_text_embedding_3_small}
       QDRANT_VECTOR_SIZE: ${QDRANT_VECTOR_SIZE:-1536}
+      KNOWLEDGE_DIR: ${KNOWLEDGE_DIR:-knowledge/demo}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
       DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://aisupport:${POSTGRES_PASSWORD:-change-me}@postgres:5432/aisupport}
       POSTGRES_DB: ${POSTGRES_DB:-aisupport}
@@ -36,6 +38,10 @@ services:
       - "8000:8000"
     depends_on:
       postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      qdrant:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://localhost:8000/health', timeout=3)"]

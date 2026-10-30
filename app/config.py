@@ -1,4 +1,5 @@
 from functools import lru_cache
+import re
 
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -20,11 +21,13 @@ class Settings(BaseSettings):
     openrouter_embedding_model: str = "openai/text-embedding-3-small"
     openrouter_http_referer: str = ""
     openrouter_app_title: str = "AI Support"
+    openrouter_timeout_seconds: float = Field(default=30.0, gt=0, le=120)
 
     qdrant_url: str = "http://qdrant:6333"
     qdrant_api_key: SecretStr = SecretStr("")
-    qdrant_collection: str = "ai_support_demo"
+    qdrant_collection: str = "ai_support_demo_text_embedding_3_small"
     qdrant_vector_size: int = Field(default=1536, gt=0)
+    knowledge_dir: str = "knowledge/demo"
 
     redis_url: str = "redis://redis:6379/0"
     database_url: str = "postgresql+asyncpg://aisupport:change-me@postgres:5432/aisupport"
@@ -52,6 +55,7 @@ class Settings(BaseSettings):
         if self.chunk_overlap >= self.chunk_size:
             raise ValueError("chunk_overlap must be smaller than chunk_size")
         return self
+
 
 
 @lru_cache
