@@ -22,12 +22,16 @@ class Settings(BaseSettings):
     openrouter_http_referer: str = ""
     openrouter_app_title: str = "AI Support"
     openrouter_timeout_seconds: float = Field(default=30.0, gt=0, le=120)
+    chat_max_tokens: int = Field(default=700, ge=64, le=4000)
+    chat_temperature: float = Field(default=0.2, ge=0, le=2)
 
     qdrant_url: str = "http://qdrant:6333"
     qdrant_api_key: SecretStr = SecretStr("")
     qdrant_collection: str = "ai_support_demo_text_embedding_3_small"
     qdrant_vector_size: int = Field(default=1536, gt=0)
     knowledge_dir: str = "knowledge/demo"
+    qdrant_retrieval_limit: int = Field(default=5, ge=1, le=20)
+    qdrant_retrieval_score_threshold: float = Field(default=0.15, ge=0, le=1)
 
     redis_url: str = "redis://redis:6379/0"
     database_url: str = "postgresql+asyncpg://aisupport:change-me@postgres:5432/aisupport"
@@ -43,6 +47,7 @@ class Settings(BaseSettings):
     session_cookie_name: str = "ai_support_session"
     session_cookie_secure: bool | None = None
     max_chat_history_chars: int = Field(default=20000, ge=1000, le=100000)
+    max_chat_context_chars: int = Field(default=8000, ge=500, le=40000)
     max_chat_message_chars: int = Field(default=2000, ge=1, le=10000)
     max_chat_history_messages: int = Field(default=20, ge=2, le=100)
     chat_rate_limit_per_minute: int = Field(default=10, ge=1, le=120)

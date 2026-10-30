@@ -55,3 +55,22 @@ def test_chat_history_creates_cookie_when_session_is_missing() -> None:
     assert response.status_code == 200
     assert response.json() == {"history": []}
     assert "ai_support_session=" in response.headers["set-cookie"]
+
+
+def test_chat_request_rejects_extra_session_or_history_fields() -> None:
+    with TestClient(app) as test_client:
+        response = test_client.post(
+            "/api/chat",
+            json={"message": "Hello", "session_id": "attacker-chosen", "history": []},
+        )
+
+    assert response.status_code == 422
+
+
+def test_chat_request_rejects_empty_or_oversized_messages() -> None:
+    with TestClient(app) as test_client:
+        empty = test_client.post("/api/chat", json={"message": "  "})
+        oversized = test_client.post("/api/chat", json={"message": "x" * 2001})
+
+    assert empty.status_code == 422
+    assert oversized.status_code == 422

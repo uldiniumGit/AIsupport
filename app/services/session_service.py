@@ -90,6 +90,10 @@ class SessionService:
         await self._redis.set(self._key(session_id), encoded, ex=self._ttl_seconds)
         return updated
 
+    async def save_history(self, session_id: str, history: list[dict[str, str]]) -> None:
+        encoded = json.dumps(history, ensure_ascii=False, separators=(",", ":"))
+        await self._redis.set(self._key(session_id), encoded, ex=self._ttl_seconds)
+
 
 def create_redis_client(redis_url: str) -> Redis:
     return Redis.from_url(redis_url, decode_responses=True, socket_connect_timeout=3, socket_timeout=3)

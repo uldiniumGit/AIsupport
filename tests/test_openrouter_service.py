@@ -7,6 +7,7 @@ import pytest
 from pydantic import SecretStr
 
 from app.services.openrouter_service import OpenRouterError, OpenRouterService
+from app.services.openrouter_service import OpenRouterConfigurationError
 
 
 def make_service(response: httpx.Response) -> tuple[OpenRouterService, AsyncMock]:
@@ -100,9 +101,62 @@ def test_openrouter_embeddings_rejects_inconsistent_dimensions() -> None:
         asyncio.run(service.create_embeddings(["one", "two"]))
 
 
+def test_openrouter_embeddings_rejects_non_finite_values() -> None:
+    service, client = make_service(response_with_json(200, {"data": []}))
+    response = httpx.Response(
+        200,
+        content=b'{"data":[{"index":0,"embedding":[NaN]}]}',
+        headers={"content-type": "application/json"},
+        request=httpx.Request("POST", "https://openrouter.ai/api/v1/embeddings"),
+    )
+    client.post = AsyncMock(return_value=response)
+
+    with pytest.raises(OpenRouterError, match="invalid numeric"):
+        asyncio.run(service.create_embeddings(["query"]))
+
+
 def test_openrouter_embeddings_rejects_empty_input_without_request() -> None:
     service, client = make_service(response_with_json(200, {"data": []}))
 
     with pytest.raises(ValueError, match="non-empty"):
         asyncio.run(service.create_embeddings([" "]))
+    client.post.assert_not_awaited()
+
+
+def test_openrouter_chat_completion_uses_configured_model_and_returns_content() -> None:
+    service, client = make_service(
+        response_with_json(
+            200,
+            {"choices": [{"message": {"content": "  A safe answer.  "}}]},
+        )
+    )
+    service._chat_model = "chat/model"
+
+    answer = asyncio.run(
+        service.create_chat_completion(
+            [{"role": "system", "content": "Rules"}, {"role": "user", "content": "Hello"}],
+            max_tokens=200,
+            temperature=0.2,
+        )
+    )
+
+    assert answer == "A safe answer."
+    call = client.post.await_args
+    assert call.args[0].endswith("/chat/completions")
+    assert call.kwargs["json"]["model"] == "chat/model"
+    assert call.kwargs["json"]["stream"] is False
+    assert call.kwargs["json"]["max_tokens"] == 200
+
+
+def test_openrouter_chat_completion_rejects_missing_model() -> None:
+    service, client = make_service(response_with_json(200, {"choices": []}))
+
+    with pytest.raises(OpenRouterConfigurationError, match="OPENROUTER_CHAT_MODEL"):
+        asyncio.run(
+            service.create_chat_completion(
+                [{"role": "user", "content": "Hello"}],
+                max_tokens=100,
+                temperature=0.1,
+            )
+        )
     client.post.assert_not_awaited()

@@ -104,5 +104,34 @@ class VectorRepository:
             wait=True,
         )
 
+    async def search(
+        self,
+        vector: list[float],
+        *,
+        limit: int,
+        score_threshold: float,
+    ) -> list[dict[str, object]]:
+        if len(vector) != self._vector_size:
+            raise ValueError("Query embedding dimension does not match Qdrant vector size")
+        response = await self._client.query_points(
+            collection_name=self._collection_name,
+            query=vector,
+            limit=limit,
+            score_threshold=score_threshold,
+            with_payload=True,
+            with_vectors=False,
+        )
+        return [
+            {
+                "score": point.score,
+                "document_id": (point.payload or {}).get("document_id", ""),
+                "source": (point.payload or {}).get("source", ""),
+                "section": (point.payload or {}).get("section", ""),
+                "text": (point.payload or {}).get("text", ""),
+            }
+            for point in response.points
+            if isinstance((point.payload or {}).get("text"), str)
+        ]
+
     async def close(self) -> None:
         await self._client.close()

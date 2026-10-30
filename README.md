@@ -39,7 +39,7 @@ uvicorn app.main:app --reload
 python -m pytest -q
 ```
 
-Текущие тесты проверяют конфигурацию, метаданные модели, рендеринг главной страницы, health endpoints, Redis session service, API заявок, Telegram уведомления, базу знаний и OpenRouter embeddings. Документы для консультирующего бота находятся в `knowledge/demo/`.
+Текущие тесты проверяют конфигурацию, метаданные модели, рендеринг главной страницы, health endpoints, Redis session service, API заявок, Telegram уведомления, базу знаний, OpenRouter embeddings и RAG-чат. Документы для консультирующего бота находятся в `knowledge/demo/`.
 
 ## Индексация базы знаний
 
@@ -48,6 +48,10 @@ python -m pytest -q
 3. Запустите идемпотентную индексацию из контейнера приложения: `docker compose exec app python -m scripts.index_knowledge`.
 
 Команда читает Markdown из `KNOWLEDGE_DIR`, режет его на чанки с заголовками, получает embeddings через OpenRouter, проверяет размерность относительно `QDRANT_VECTOR_SIZE` и обновляет документы в коллекции Qdrant. Имя коллекции по умолчанию содержит embedding-модель; при смене модели создайте отдельную коллекцию и обновите `QDRANT_COLLECTION`, не смешивая векторы разных моделей. Индексация требует сетевого доступа к OpenRouter и Qdrant.
+
+## Демонстрационный чат
+
+`POST /api/chat` принимает JSON `{"message":"..."}` и возвращает `answer` и использованные `sources`. История хранится в Redis и привязана к HttpOnly cookie, срок жизни обновляется при активности. Backend получает embedding вопроса, ищет релевантные фрагменты Qdrant и собирает их как недоверенный контекст для модели OpenRouter. Для ответа задайте `OPENROUTER_CHAT_MODEL`; embedding-модель настраивается через `OPENROUTER_EMBEDDING_MODEL`. SSE-потоковая выдача и frontend-интеграция чата будут следующим этапом.
 
 Форма отправляет JSON на `POST /api/applications` с полями `name`, `company`, `contact`, `description`; скрытое поле `website` служит honeypot-проверкой и не сохраняет заполненные ботом заявки. После сохранения заявки приложение отправляет уведомление администратору Telegram. Заполните `TELEGRAM_BOT_TOKEN` и `TELEGRAM_ADMIN_CHAT_ID` в локальном `.env`; не добавляйте реальные значения в Git. Ошибка уведомления не отменяет сохранение заявки.
 

@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+from math import isfinite
 from typing import Any
 
 import httpx
@@ -12,6 +13,10 @@ class OpenRouterError(RuntimeError):
     """Raised for provider errors or malformed OpenRouter responses."""
 
 
+class OpenRouterConfigurationError(RuntimeError):
+    """Raised when a required OpenRouter setting is missing."""
+
+
 class OpenRouterService:
     def __init__(
         self,
@@ -22,9 +27,11 @@ class OpenRouterService:
         http_referer: str = "",
         app_title: str = "AI Support",
         client: httpx.AsyncClient | None = None,
+        chat_model: str = "",
     ) -> None:
         self._api_key = api_key
         self._embedding_model = embedding_model
+        self._chat_model = chat_model
         self._timeout_seconds = timeout_seconds
         self._http_referer = http_referer
         self._app_title = app_title
@@ -45,6 +52,10 @@ class OpenRouterService:
         return headers
 
     async def create_embeddings(self, texts: Sequence[str]) -> list[list[float]]:
+        if not self._api_key.get_secret_value():
+            raise OpenRouterConfigurationError("OPENROUTER_API_KEY is not configured")
+        if not self._embedding_model:
+            raise OpenRouterConfigurationError("OPENROUTER_EMBEDDING_MODEL is not configured")
         if not texts or any(not text.strip() for text in texts):
             raise ValueError("Embedding input must contain non-empty texts")
 
@@ -71,8 +82,13 @@ class OpenRouterService:
                     raise OpenRouterError("OpenRouter returned an invalid embedding index")
                 if ordered[index] is not None or not isinstance(vector, list) or not vector:
                     raise OpenRouterError("OpenRouter returned an invalid embedding vector")
-                if any(not isinstance(value, (int, float)) for value in vector):
-                    raise OpenRouterError("OpenRouter returned a non-numeric embedding vector")
+                if any(
+                    isinstance(value, bool)
+                    or not isinstance(value, (int, float))
+                    or not isfinite(value)
+                    for value in vector
+                ):
+                    raise OpenRouterError("OpenRouter returned an invalid numeric embedding vector")
                 ordered[index] = [float(value) for value in vector]
             if any(vector is None for vector in ordered):
                 raise OpenRouterError("OpenRouter omitted an embedding")
@@ -84,3 +100,45 @@ class OpenRouterService:
             raise OpenRouterError(f"OpenRouter embeddings request failed: {type(exc).__name__}") from exc
         except (ValueError, TypeError) as exc:
             raise OpenRouterError("OpenRouter returned malformed JSON") from exc
+
+    async def create_chat_completion(
+        self,
+        messages: Sequence[dict[str, str]],
+        *,
+        max_tokens: int,
+        temperature: float,
+    ) -> str:
+        if not self._api_key.get_secret_value():
+            raise OpenRouterConfigurationError("OPENROUTER_API_KEY is not configured")
+        if not self._chat_model:
+            raise OpenRouterConfigurationError("OPENROUTER_CHAT_MODEL is not configured")
+        if not messages or any(not item.get("content", "").strip() for item in messages):
+            raise ValueError("Chat messages must contain non-empty content")
+
+        try:
+            response = await self._client.post(
+                f"{OPENROUTER_BASE_URL}/chat/completions",
+                headers=self._headers(),
+                json={
+                    "model": self._chat_model,
+                    "messages": list(messages),
+                    "max_tokens": max_tokens,
+                    "temperature": temperature,
+                    "stream": False,
+                },
+                timeout=self._timeout_seconds,
+            )
+            response.raise_for_status()
+            body = response.json()
+            choices = body.get("choices") if isinstance(body, dict) else None
+            if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+                raise OpenRouterError("OpenRouter returned an invalid chat response")
+            message = choices[0].get("message")
+            content = message.get("content") if isinstance(message, dict) else None
+            if not isinstance(content, str) or not content.strip():
+                raise OpenRouterError("OpenRouter returned an empty chat response")
+            return content.strip()
+        except httpx.HTTPError as exc:
+            raise OpenRouterError(f"OpenRouter chat request failed: {type(exc).__name__}") from exc
+        except (ValueError, TypeError) as exc:
+            raise OpenRouterError("OpenRouter returned malformed chat JSON") from exc
