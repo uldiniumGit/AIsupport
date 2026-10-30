@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Индивидуальная разработка AI-ботов технической поддержки под процессы и базу знаний вашей компании.">
+    <title>AI Support — поддержка, которая знает ваш продукт</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/site.css') }}">
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="wordmark" href="#top" aria-label="AI Support — на главную">AI<span>/</span>SUPPORT</a>
+      <nav aria-label="Основная навигация">
+        <a href="#approach">Подход</a>
+        <a href="#demo">Демо</a>
+        <a class="nav-cta" href="#contact">Обсудить проект <span aria-hidden="true">↗</span></a>
+      </nav>
+    </header>
+
+    <main id="top">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="status-dot"></span> AI SUPPORT, СОЗДАННЫЙ ПОД ВАС</p>
+          <h1 id="hero-title">Хорошая поддержка<br>начинается с <em>понимания.</em></h1>
+          <p class="hero-description">Разрабатываем AI-ботов, которые ориентируются в документации, процессах и продуктах вашей компании. Не универсальный шаблон, а решение под конкретную задачу.</p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="#contact">Обсудить проект <span aria-hidden="true">↗</span></a>
+            <a class="text-link" href="#demo"><span class="play-icon" aria-hidden="true">▶</span> Посмотреть демо</a>
+          </div>
+          <div class="hero-note"><span class="note-line"></span> От первого разбора до запуска и сопровождения</div>
+        </div>
+
+        <div class="hero-visual" aria-label="Иллюстрация поиска ответа по базе знаний">
+          <div class="visual-orbit orbit-one"></div>
+          <div class="visual-orbit orbit-two"></div>
+          <div class="visual-card card-document">
+            <span class="card-label">БАЗА ЗНАНИЙ</span>
+            <span class="doc-icon" aria-hidden="true">▤</span>
+            <span class="document-name">Инструкции<br>и документация</span>
+            <span class="document-meta">ваши источники данных</span>
+          </div>
+          <div class="visual-card card-query">
+            <span class="query-mark" aria-hidden="true">✳</span>
+            <span>Поиск по контексту</span>
+          </div>
+          <div class="visual-card card-answer">
+            <span class="answer-avatar" aria-hidden="true">ai</span>
+            <span><strong>Ответ с опорой на знания</strong><small>Настроен под ваш процесс</small></span>
+            <span class="answer-check" aria-hidden="true">✓</span>
+          </div>
+          <span class="visual-caption">ДАННЫЕ → КОНТЕКСТ → ОТВЕТ</span>
+        </div>
+        <div class="hero-index" aria-hidden="true">01 / 06</div>
+      </section>
+
+      <section class="intro-strip" aria-label="Принципы работы">
+        <p>Не коробочный бот.<br><strong>Ваш способ решать поддержку.</strong></p>
+        <div><span>01</span> Собственная база знаний</div>
+        <div><span>02</span> Интеграции под процессы</div>
+        <div><span>03</span> Контроль качества ответов</div>
+      </section>
+
+      <section class="approach section-wrap" id="approach">
+        <div class="section-heading">
+          <p class="eyebrow">ОДНА ТЕХНОЛОГИЯ, РАЗНЫЕ ЗАДАЧИ</p>
+          <h2>Поддержка клиентов.<br><em>И помощь команде.</em></h2>
+        </div>
+        <div class="use-cases">
+          <article class="use-case">
+            <span class="case-number">01 / ВНЕШНЯЯ ПОДДЕРЖКА</span>
+            <h3>Клиентам — ясные ответы</h3>
+            <p>Бот ищет инструкции и сведения о продукте в подключённых материалах, помогает с типовыми вопросами и передаёт сложные обращения сотруднику, если это предусмотрено интеграцией.</p>
+            <span class="case-arrow" aria-hidden="true">↗</span>
+          </article>
+          <article class="use-case">
+            <span class="case-number">02 / ВНУТРЕННЯЯ ПОДДЕРЖКА</span>
+            <h3>Команде — нужная информация</h3>
+            <p>Сотрудники находят ответы в регламентах, технических инструкциях и внутренней документации через привычный канал общения.</p>
+            <span class="case-arrow" aria-hidden="true">↗</span>
+          </article>
+        </div>
+      </section>
+
+      <section class="demo-section" id="demo">
+        <div class="demo-copy">
+          <p class="eyebrow">ПОСМОТРИТЕ НА ПОДХОД В ДЕЙСТВИИ</p>
+          <h2>Сначала — контекст.<br><em>Потом ответ.</em></h2>
+          <p>Демонстрационный бот будет отвечать по материалам вымышленной компании и рассказывать о вариантах AI Support. Он не представляет реального клиента или готовый кейс.</p>
+          <span class="demo-status"><span class="status-dot status-muted"></span> Интерактивное демо подключается на следующем этапе</span>
+        </div>
+        <div class="chat-preview" aria-label="Предпросмотр демонстрационного чата">
+          <div class="chat-topbar"><span class="chat-avatar">ai</span><span><strong>AI Support / Демо</strong><small>Демонстрационный сценарий</small></span><span class="chat-menu" aria-hidden="true">···</span></div>
+          <div class="chat-messages">
+            <div class="chat-date">ПРИМЕР ДИАЛОГА</div>
+            <div class="message message-user">Где найти инструкцию по настройке?</div>
+            <div class="message message-bot"><span class="bot-label">AI / ДЕМО-КОМПАНИЯ</span><br>Я бы нашёл подходящий раздел в подключённой документации и указал источник. В этом макете поиск пока не подключён.</div>
+          </div>
+          <div class="chat-input"><span>Чат станет доступен после подключения backend</span><span class="send-icon" aria-hidden="true">↑</span></div>
+        </div>
+      </section>
+
+      <section class="approach section-wrap integration-section">
+        <div class="section-heading">
+          <p class="eyebrow">РЕШЕНИЕ ВПИСЫВАЕТСЯ В ВАШУ СРЕДУ</p>
+          <h2>Нужные знания.<br><em>Подходящий канал.</em></h2>
+        </div>
+        <div class="capability-grid">
+          <article><span>01</span><h3>Источники</h3><p>Документация, FAQ, инструкции, регламенты и согласованные источники данных.</p></article>
+          <article><span>02</span><h3>Каналы</h3><p>Виджет сайта, Telegram, мессенджеры с официальным API и интеграции через API.</p></article>
+          <article><span>03</span><h3>Размещение</h3><p>Cloud / Managed или On-Premise. Архитектура и доступ к внешним сервисам согласуются отдельно.</p></article>
+          <article><span>04</span><h3>Качество</h3><p>Проверяем ответы на согласованном наборе вопросов и обновляем базу знаний по мере изменений.</p></article>
+        </div>
+      </section>
+
+      <section class="process-section">
+        <div class="process-inner">
+          <div><p class="eyebrow">ОТ ЗАДАЧИ ДО ЗАПУСКА</p><h2>Понятный путь.<br><em>Без магии.</em></h2></div>
+          <ol class="process-list">
+            <li><span>01</span><div><strong>Обсуждаем задачу</strong><p>Уточняем пользователей, каналы и критерии результата.</p></div></li>
+            <li><span>02</span><div><strong>Разбираем данные</strong><p>Оцениваем источники и готовим базу знаний.</p></div></li>
+            <li><span>03</span><div><strong>Проектируем и разрабатываем</strong><p>Настраиваем поведение, ограничения и нужные интеграции.</p></div></li>
+            <li><span>04</span><div><strong>Тестируем и запускаем</strong><p>Проверяем ответы, вносим улучшения и сопровождаем решение.</p></div></li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="contact-section" id="contact">
+        <div class="contact-copy"><p class="eyebrow">ЕСТЬ ЗАДАЧА ДЛЯ AI?</p><h2>Давайте разберёмся,<br><em>подойдёт ли бот.</em></h2><p>Расскажите, кому и в каком канале нужна поддержка. Обсудим данные, ограничения и возможный план внедрения.</p></div>
+        <div class="contact-placeholder"><span class="form-mark" aria-hidden="true">↗</span><strong>Форма заявки</strong><p>Подключение сохранения заявок и уведомлений запланировано следующим этапом.</p><a class="button button-light" href="mailto:hello@aisupport.example">Написать по email <span aria-hidden="true">↗</span></a></div>
+      </section>
+    </main>
+
+    <footer class="site-footer"><a class="wordmark" href="#top">AI<span>/</span>SUPPORT</a><span>Индивидуальная разработка AI-поддержки</span><a href="#top">Наверх ↑</a></footer>
+    <a class="floating-cta" href="#contact">Обсудить проект <span aria-hidden="true">↗</span></a>
+  </body>
+</html>
