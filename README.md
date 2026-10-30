@@ -14,7 +14,7 @@
 3. Откройте `http://localhost:8000`.
 4. Проверьте состояние приложения на `http://localhost:8000/health`.
 
-PostgreSQL, Redis и Qdrant запускаются локально в Docker. Секреты и персональные настройки хранятся в `.env`, который исключён из Git.
+PostgreSQL, Redis и Qdrant запускаются локально в Docker. Перед production замените `POSTGRES_PASSWORD` на случайный секрет; `.env` исключён из Git. Применение схемы БД выполняется командой `docker compose exec app alembic upgrade head`.
 
 ## Локальный запуск Python
 
@@ -26,7 +26,7 @@ Copy-Item .env.example .env
 uvicorn app.main:app --reload
 ```
 
-Для локального запуска приложения вне Compose поменяйте в `.env` адреса `QDRANT_URL` и `REDIS_URL` на `localhost`, а `DATABASE_URL` на адрес локального PostgreSQL. Для текущего этапа приложение отдаёт страницу и health-check; подключения к сервисам будут добавлены в соответствующих этапах.
+Для локального запуска приложения вне Compose поменяйте в `.env` адреса `QDRANT_URL` и `REDIS_URL` на `localhost`, а `DATABASE_URL` на адрес локального PostgreSQL. Приложение проверяет PostgreSQL и Redis при `/ready`; health процесса доступен на `/health`. Временная сессия создаётся через `GET /api/chat/session`; идентификатор хранится только в HttpOnly cookie. Обработчик чата подключается отдельным этапом.
 
 ## Конфигурация
 
@@ -38,7 +38,7 @@ uvicorn app.main:app --reload
 python -m pytest -q
 ```
 
-Текущие тесты проверяют рендеринг главной страницы и endpoint `/health`. AI-чат, RAG, формы заявок и уведомления пока не подключены.
+Текущие тесты проверяют конфигурацию, метаданные модели, рендеринг главной страницы, health endpoints и Redis session service. API создания заявок, AI-чат, RAG и Telegram-уведомления пока не подключены.
 
 ## Production
 

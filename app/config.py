@@ -27,12 +27,18 @@ class Settings(BaseSettings):
     qdrant_vector_size: int = Field(default=1536, gt=0)
 
     redis_url: str = "redis://redis:6379/0"
-    database_url: str = "postgresql+asyncpg://aisupport:aisupport@postgres:5432/aisupport"
+    database_url: str = "postgresql+asyncpg://aisupport:change-me@postgres:5432/aisupport"
+    postgres_db: str = "aisupport"
+    postgres_user: str = "aisupport"
+    postgres_password: SecretStr = SecretStr("")
 
     telegram_bot_token: SecretStr = SecretStr("")
     telegram_admin_chat_id: str = ""
 
     session_ttl_seconds: int = Field(default=3600, ge=1800, le=3600)
+    session_cookie_name: str = "ai_support_session"
+    session_cookie_secure: bool | None = None
+    max_chat_history_chars: int = Field(default=20000, ge=1000, le=100000)
     max_chat_message_chars: int = Field(default=2000, ge=1, le=10000)
     max_chat_history_messages: int = Field(default=20, ge=2, le=100)
     chat_rate_limit_per_minute: int = Field(default=10, ge=1, le=120)

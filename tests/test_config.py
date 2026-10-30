@@ -9,6 +9,7 @@ def test_settings_load_defaults_and_validate_limits() -> None:
 
     assert settings.app_env == "development"
     assert settings.session_ttl_seconds == 3600
+    assert settings.max_chat_history_chars == 20000
     assert settings.chunk_overlap < settings.chunk_size
 
 
