@@ -1,4 +1,5 @@
 from pathlib import Path
+from uuid import UUID
 
 import pytest
 
@@ -26,6 +27,7 @@ def test_chunk_markdown_preserves_heading_and_metadata(tmp_path: Path) -> None:
     assert "Root / Details" in chunks[1].text
     assert chunks[0].updated_at
     assert chunks[0].point_id == chunks[0].point_id
+    assert str(UUID(chunks[0].point_id)) == chunks[0].point_id
 
 
 def test_long_paragraph_chunks_respect_size_and_repeat_overlap(tmp_path: Path) -> None:

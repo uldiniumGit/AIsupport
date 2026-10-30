@@ -1,8 +1,8 @@
-import hashlib
 import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
+from uuid import NAMESPACE_URL, uuid5
 
 
 @dataclass(frozen=True, slots=True)
@@ -16,9 +16,7 @@ class KnowledgeChunk:
 
     @property
     def point_id(self) -> str:
-        return hashlib.sha256(
-            f"{self.document_id}:{self.chunk_index}".encode("utf-8")
-        ).hexdigest()
+        return str(uuid5(NAMESPACE_URL, f"ai-support:{self.document_id}:{self.chunk_index}"))
 
 
 def _split_long_paragraph(text: str, chunk_size: int, overlap: int) -> list[str]:
