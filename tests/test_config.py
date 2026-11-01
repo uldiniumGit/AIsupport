@@ -104,3 +104,23 @@ def test_production_settings_require_a_trusted_host_allowlist() -> None:
     }
     with pytest.raises(ValidationError, match="TRUSTED_PROXY_HOSTS"):
         Settings(**values)
+
+
+def test_migration_service_passes_every_required_production_setting() -> None:
+    from pathlib import Path
+
+    production_compose = (
+        Path(__file__).resolve().parents[1] / "compose.prod.yaml"
+    ).read_text(encoding="utf-8")
+    migration_block = production_compose.split("  migrate:", 1)[1].split("  postgres:", 1)[0]
+
+    for variable in (
+        "APP_SECRET_KEY",
+        "OPENROUTER_API_KEY",
+        "TELEGRAM_BOT_TOKEN",
+        "TELEGRAM_ADMIN_CHAT_ID",
+        "POSTGRES_PASSWORD",
+        "PUBLIC_BASE_URL",
+        "TRUSTED_PROXY_HOSTS",
+    ):
+        assert f"{variable}: ${{{variable}:?" in migration_block
