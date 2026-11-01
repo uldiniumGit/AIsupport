@@ -1,6 +1,7 @@
 from collections.abc import Sequence
 from math import isfinite
 from typing import Any
+import json
 
 import httpx
 from pydantic import SecretStr
@@ -28,6 +29,7 @@ class OpenRouterService:
         app_title: str = "AI Support",
         client: httpx.AsyncClient | None = None,
         chat_model: str = "",
+        stream_client: httpx.AsyncClient | None = None,
     ) -> None:
         self._api_key = api_key
         self._embedding_model = embedding_model
@@ -36,10 +38,15 @@ class OpenRouterService:
         self._http_referer = http_referer
         self._app_title = app_title
         self._client = client or httpx.AsyncClient(timeout=timeout_seconds)
+        self._owns_client = client is None
+        self._stream_client = stream_client or self._client
+        self._owns_stream_client = stream_client is not None
 
     async def aclose(self) -> None:
-        if self._client is not None:
+        if self._owns_client:
             await self._client.aclose()
+        if self._owns_stream_client:
+            await self._stream_client.aclose()
 
     def _headers(self) -> dict[str, str]:
         headers = {
@@ -142,3 +149,53 @@ class OpenRouterService:
             raise OpenRouterError(f"OpenRouter chat request failed: {type(exc).__name__}") from exc
         except (ValueError, TypeError) as exc:
             raise OpenRouterError("OpenRouter returned malformed chat JSON") from exc
+
+    async def stream_chat_completion(
+        self,
+        messages: Sequence[dict[str, str]],
+        *,
+        max_tokens: int,
+        temperature: float,
+    ):
+        if not self._api_key.get_secret_value():
+            raise OpenRouterConfigurationError("OPENROUTER_API_KEY is not configured")
+        if not self._chat_model:
+            raise OpenRouterConfigurationError("OPENROUTER_CHAT_MODEL is not configured")
+
+        payload = {
+            "model": self._chat_model,
+            "messages": list(messages),
+            "max_tokens": max_tokens,
+            "temperature": temperature,
+            "stream": True,
+        }
+        try:
+            async with self._stream_client.stream(
+                "POST",
+                f"{OPENROUTER_BASE_URL}/chat/completions",
+                headers=self._headers(),
+                json=payload,
+                timeout=self._timeout_seconds,
+            ) as response:
+                response.raise_for_status()
+                async for line in response.aiter_lines():
+                    if not line or not line.startswith("data:"):
+                        continue
+                    data = line[5:].strip()
+                    if data == "[DONE]":
+                        return
+                    try:
+                        event = json.loads(data)
+                    except json.JSONDecodeError as exc:
+                        raise OpenRouterError("OpenRouter returned malformed SSE data") from exc
+                    if isinstance(event, dict) and event.get("error"):
+                        raise OpenRouterError("OpenRouter returned a streaming error")
+                    choices = event.get("choices") if isinstance(event, dict) else None
+                    if not isinstance(choices, list) or not choices:
+                        continue
+                    delta = choices[0].get("delta", {}) if isinstance(choices[0], dict) else {}
+                    content = delta.get("content") if isinstance(delta, dict) else None
+                    if isinstance(content, str) and content:
+                        yield content
+        except httpx.HTTPError as exc:
+            raise OpenRouterError(f"OpenRouter streaming request failed: {type(exc).__name__}") from exc

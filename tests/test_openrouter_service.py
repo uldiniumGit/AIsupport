@@ -160,3 +160,49 @@ def test_openrouter_chat_completion_rejects_missing_model() -> None:
             )
         )
     client.post.assert_not_awaited()
+
+
+def test_openrouter_streaming_parses_tokens_and_done_marker() -> None:
+    class FakeStreamResponse:
+        def __init__(self):
+            self.lines = [
+                'data: {"choices":[{"delta":{"content":"Hello"}}]}',
+                'data: {"choices":[{"delta":{"content":" world"}}]}',
+                "data: [DONE]",
+            ]
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return None
+
+        def raise_for_status(self):
+            return None
+
+        async def aiter_lines(self):
+            for line in self.lines:
+                yield line
+
+    class FakeClient:
+        def stream(self, *args, **kwargs):
+            return FakeStreamResponse()
+
+    service = OpenRouterService(
+        SecretStr("test-key"),
+        "embedding/test-model",
+        chat_model="chat/model",
+        client=FakeClient(),
+    )
+
+    async def collect():
+        return [
+            token
+            async for token in service.stream_chat_completion(
+                [{"role": "user", "content": "Hi"}],
+                max_tokens=100,
+                temperature=0.1,
+            )
+        ]
+
+    assert asyncio.run(collect()) == ["Hello", " world"]

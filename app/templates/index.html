@@ -1,154 +1,157 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en" data-language="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Индивидуальная разработка AI-ботов технической поддержки под процессы и базу знаний вашей компании.">
-    <title>AI Support — поддержка, которая знает ваш продукт</title>
+    <meta name="description" content="RADO AI builds custom AI support assistants for customers and teams.">
+    <meta name="csrf-cookie-name" content="{{ csrf_cookie_name }}">
+    <title>RADO AI | AI That Works for Your Business</title>
     <link rel="stylesheet" href="{{ url_for('static', path='/css/site.css') }}">
   </head>
   <body>
     <header class="site-header">
-      <a class="wordmark" href="#top" aria-label="AI Support — на главную">AI<span>/</span>SUPPORT</a>
-      <nav aria-label="Основная навигация">
-        <a href="#approach">Подход</a>
-        <a href="#demo">Демо</a>
-        <a class="nav-cta" href="#contact">Обсудить проект <span aria-hidden="true">↗</span></a>
+      <div class="brand-lockup">
+        <a class="wordmark" href="#top" aria-label="RADO AI home">RADO<span> AI</span></a>
+        <span class="brand-descriptor">REASONING, AUTOMATION &amp; DIGITAL OPERATIONS</span>
+      </div>
+      <nav aria-label="Main navigation">
+        <a href="#approach" data-en="About us" data-ru="О нас">About us</a>
+        <a href="#demo" data-en="Demo" data-ru="Демонстрация">Demo</a>
+        <button class="language-toggle" id="language-toggle" type="button" aria-label="Switch language to Russian">RU</button>
+        <a class="nav-cta" href="#contact" data-en="Book a consultation" data-ru="Записаться на консультацию">Book a consultation</a>
       </nav>
     </header>
 
     <main id="top">
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-copy">
-          <p class="eyebrow"><span class="status-dot"></span> AI SUPPORT, СОЗДАННЫЙ ПОД ВАС</p>
-          <h1 id="hero-title">Хорошая поддержка<br>начинается с <em>понимания.</em></h1>
-          <p class="hero-description">Разрабатываем AI-ботов, которые ориентируются в документации, процессах и продуктах вашей компании. Не универсальный шаблон, а решение под конкретную задачу.</p>
+          <h1 id="hero-title" data-en="AI That Works for Your Business" data-ru="AI, который работает на ваш бизнес">AI That Works for Your Business</h1>
+          <p class="hero-description" data-en="RADO AI designs and delivers custom AI support assistants around your knowledge, workflows and infrastructure. Built for the way your business actually works." data-ru="RADO AI разрабатывает и внедряет AI-ассистентов поддержки с учётом ваших знаний, процессов и инфраструктуры. Решения создаются под реальную работу вашего бизнеса.">RADO AI designs and delivers custom AI support assistants around your knowledge, workflows and infrastructure. Built for the way your business actually works.</p>
           <div class="hero-actions">
-            <a class="button button-primary" href="#contact">Обсудить проект <span aria-hidden="true">↗</span></a>
-            <a class="text-link" href="#demo"><span class="play-icon" aria-hidden="true">▶</span> Посмотреть демо</a>
+            <a class="button button-primary" href="#contact"><span data-en="Book a consultation" data-ru="Записаться на консультацию">Book a consultation</span> <span aria-hidden="true">↗</span></a>
+            <a class="text-link" href="#demo"><span class="play-icon" aria-hidden="true">▶</span> <span data-en="Demo" data-ru="Демонстрация">Demo</span></a>
           </div>
-          <div class="hero-note"><span class="note-line"></span> От первого разбора до запуска и сопровождения</div>
         </div>
 
-        <div class="hero-visual" aria-label="Иллюстрация поиска ответа по базе знаний">
+        <div class="hero-visual" aria-label="RADO AI use cases">
           <div class="visual-orbit orbit-one"></div>
           <div class="visual-orbit orbit-two"></div>
-          <div class="visual-card card-document">
-            <span class="card-label">БАЗА ЗНАНИЙ</span>
-            <span class="doc-icon" aria-hidden="true">▤</span>
-            <span class="document-name">Инструкции<br>и документация</span>
-            <span class="document-meta">ваши источники данных</span>
+          <div class="visual-card use-card use-card-customers">
+            <span class="use-card-icon" aria-hidden="true">◎</span>
+            <span><strong data-en="CUSTOMER SUPPORT" data-ru="ПОДДЕРЖКА КЛИЕНТОВ">CUSTOMER SUPPORT</strong><small data-en="Product answers, anytime" data-ru="Ответы о продуктах и услугах">Product answers, anytime</small></span>
           </div>
-          <div class="visual-card card-query">
-            <span class="query-mark" aria-hidden="true">✳</span>
-            <span>Поиск по контексту</span>
+          <div class="visual-card use-card use-card-automation">
+            <span class="use-card-icon use-card-icon-arrow" aria-hidden="true">↗</span>
+            <span><strong data-en="PROCESS AUTOMATION" data-ru="АВТОМАТИЗАЦИЯ ПРОЦЕССОВ">PROCESS AUTOMATION</strong><small data-en="Less repetitive manual work" data-ru="Меньше повторяющейся ручной работы">Less repetitive manual work</small></span>
           </div>
-          <div class="visual-card card-answer">
-            <span class="answer-avatar" aria-hidden="true">ai</span>
-            <span><strong>Ответ с опорой на знания</strong><small>Настроен под ваш процесс</small></span>
-            <span class="answer-check" aria-hidden="true">✓</span>
+          <div class="visual-card use-card use-card-teams">
+            <span class="use-card-icon" aria-hidden="true">⌘</span>
+            <span><strong data-en="TEAM ASSISTANCE" data-ru="ПОМОЩЬ СОТРУДНИКАМ">TEAM ASSISTANCE</strong><small data-en="Answers from internal knowledge" data-ru="Ответы по внутренним материалам">Answers from internal knowledge</small></span>
           </div>
-          <span class="visual-caption">ДАННЫЕ → КОНТЕКСТ → ОТВЕТ</span>
         </div>
-        <div class="hero-index" aria-hidden="true">01 / 06</div>
       </section>
 
-      <section class="intro-strip" aria-label="Принципы работы">
-        <p>Не коробочный бот.<br><strong>Ваш способ решать поддержку.</strong></p>
-        <div><span>01</span> Собственная база знаний</div>
-        <div><span>02</span> Интеграции под процессы</div>
-        <div><span>03</span> Контроль качества ответов</div>
+      <section class="intro-strip" aria-label="Business value">
+        <p><strong data-en="Make support more efficient. Create room for growth." data-ru="Эффективнее поддержка. Больше возможностей для роста.">Make support more efficient. Create room for growth.</strong></p>
+        <div data-en="Reduce repetitive work and free up team time" data-ru="Сокращайте повторяющуюся работу и высвобождайте время команды">Reduce repetitive work and free up team time</div>
+        <div data-en="Help customers get answers and move forward sooner" data-ru="Помогайте клиентам быстрее получать ответы и принимать решения">Help customers get answers and move forward sooner</div>
+        <div data-en="Turn saved time into capacity for higher-value work" data-ru="Направляйте сэкономленное время на более ценную работу">Turn saved time into capacity for higher-value work</div>
       </section>
 
       <section class="approach section-wrap" id="approach">
         <div class="section-heading">
-          <p class="eyebrow">ОДНА ТЕХНОЛОГИЯ, РАЗНЫЕ ЗАДАЧИ</p>
-          <h2>Поддержка клиентов.<br><em>И помощь команде.</em></h2>
+          <p class="directions-kicker" data-en="THREE WAYS TO SUPPORT YOUR BUSINESS" data-ru="ТРИ НАПРАВЛЕНИЯ ПОДДЕРЖКИ БИЗНЕСА">THREE WAYS TO SUPPORT YOUR BUSINESS</p>
         </div>
         <div class="use-cases">
           <article class="use-case">
-            <span class="case-number">01 / ВНЕШНЯЯ ПОДДЕРЖКА</span>
-            <h3>Клиентам — ясные ответы</h3>
-            <p>Бот ищет инструкции и сведения о продукте в подключённых материалах, помогает с типовыми вопросами и передаёт сложные обращения сотруднику, если это предусмотрено интеграцией.</p>
-            <span class="case-arrow" aria-hidden="true">↗</span>
+            <span class="case-number" data-en="CUSTOMER SUPPORT" data-ru="ПОДДЕРЖКА КЛИЕНТОВ">CUSTOMER SUPPORT</span>
+            <h3 data-en="Helpful answers, around your product" data-ru="Полезные ответы о вашем продукте">Helpful answers, around your product</h3>
+            <p data-en="An assistant can answer common questions using your approved product information, guides and procedures, and route more complex requests to your team when that integration is included." data-ru="Ассистент отвечает на типовые вопросы по согласованным материалам о продукте, инструкциям и процедурам, а сложные обращения может передавать команде, если такая интеграция входит в проект.">An assistant can answer common questions using your approved product information, guides and procedures, and route more complex requests to your team when that integration is included.</p>
           </article>
           <article class="use-case">
-            <span class="case-number">02 / ВНУТРЕННЯЯ ПОДДЕРЖКА</span>
-            <h3>Команде — нужная информация</h3>
-            <p>Сотрудники находят ответы в регламентах, технических инструкциях и внутренней документации через привычный канал общения.</p>
-            <span class="case-arrow" aria-hidden="true">↗</span>
+            <span class="case-number" data-en="BUSINESS AUTOMATION" data-ru="АВТОМАТИЗАЦИЯ ПРОЦЕССОВ">BUSINESS AUTOMATION</span>
+            <h3 data-en="Less repetitive work" data-ru="Меньше повторяющейся ручной работы">Less repetitive work</h3>
+            <p data-en="AI assistants can help handle routine information tasks and connect agreed steps across your tools, reducing repetitive manual work where the process is suitable for automation." data-ru="AI-ассистенты помогают выполнять типовые информационные задачи и связывать согласованные этапы между вашими системами, сокращая повторяющуюся ручную работу там, где процесс подходит для автоматизации.">AI assistants can help handle routine information tasks and connect agreed steps across your tools, reducing repetitive manual work where the process is suitable for automation.</p>
+          </article>
+          <article class="use-case">
+            <span class="case-number" data-en="TEAM ASSISTANCE" data-ru="ПОМОЩЬ СОТРУДНИКАМ">TEAM ASSISTANCE</span>
+            <h3 data-en="Your team gets answers faster" data-ru="Команда быстрее получает нужные ответы">Your team gets answers faster</h3>
+            <p data-en="An internal assistant helps employees search policies, technical guides and company documentation, then explains the relevant information in a familiar chat interface." data-ru="Внутренний AI-ассистент помогает сотрудникам искать сведения в регламентах, технических инструкциях и документах компании и объясняет найденную информацию в привычном чате.">An internal assistant helps employees search policies, technical guides and company documentation, then explains the relevant information in a familiar chat interface.</p>
           </article>
         </div>
       </section>
 
       <section class="demo-section" id="demo">
         <div class="demo-copy">
-          <p class="eyebrow">ПОСМОТРИТЕ НА ПОДХОД В ДЕЙСТВИИ</p>
-          <h2>Сначала — контекст.<br><em>Потом ответ.</em></h2>
-          <p>Демонстрационный бот будет отвечать по материалам вымышленной компании и рассказывать о вариантах AI Support. Он не представляет реального клиента или готовый кейс.</p>
-          <span class="demo-status"><span class="status-dot status-muted"></span> Интерактивное демо подключается на следующем этапе</span>
+          <h2 data-en="Ask RADO AI about your project" data-ru="Спросите RADO AI о вашем проекте">Ask RADO AI about your project</h2>
+          <p data-en="Ask the assistant about custom AI support, integrations, deployment options or how to get started. It uses the RADO AI service knowledge base and will tell you when a detail needs a personal consultation." data-ru="Задайте ассистенту вопрос об индивидуальной AI-поддержке, интеграциях, вариантах размещения или начале проекта. Он использует базу знаний об услугах RADO AI и подскажет, когда детали нужно обсудить лично.">Ask the assistant about custom AI support, integrations, deployment options or how to get started. It uses the RADO AI service knowledge base and will tell you when a detail needs a personal consultation.</p>
+          <span class="demo-status"><span class="status-dot status-muted"></span><span data-en="RADO AI service assistant" data-ru="Ассистент по услугам RADO AI">RADO AI service assistant</span></span>
         </div>
-        <div class="chat-preview" aria-label="Предпросмотр демонстрационного чата">
-          <div class="chat-topbar"><span class="chat-avatar">ai</span><span><strong>AI Support / Демо</strong><small>Демонстрационный сценарий</small></span><span class="chat-menu" aria-hidden="true">···</span></div>
-          <div class="chat-messages">
-            <div class="chat-date">ПРИМЕР ДИАЛОГА</div>
-            <div class="message message-user">Где найти инструкцию по настройке?</div>
-            <div class="message message-bot"><span class="bot-label">AI / ДЕМО-КОМПАНИЯ</span><br>Я бы нашёл подходящий раздел в подключённой документации и указал источник. В этом макете поиск пока не подключён.</div>
+        <div class="chat-preview chat-widget" aria-label="RADO AI live demo assistant">
+          <div class="chat-topbar"><span class="chat-avatar">R</span><span><strong>RADO AI</strong><small data-en="Service assistant" data-ru="Ассистент по услугам">Service assistant</small></span></div>
+          <div class="chat-messages" id="chat-messages" role="log" aria-live="polite">
+            <div class="message message-bot"><span class="bot-label">RADO AI</span><br><span data-en="Hi! Ask me about custom AI support, integrations, deployment or a project consultation." data-ru="Здравствуйте! Спросите меня об индивидуальной AI-поддержке, интеграциях, размещении или консультации по проекту.">Hi! Ask me about custom AI support, integrations, deployment or a project consultation.</span></div>
           </div>
-          <div class="chat-input"><span>Чат станет доступен после подключения backend</span><span class="send-icon" aria-hidden="true">↑</span></div>
+          <form class="chat-form" id="chat-form">
+            <label class="visually-hidden" for="chat-message" data-en="Your question" data-ru="Ваш вопрос">Your question</label>
+            <input id="chat-message" name="message" maxlength="2000" autocomplete="off" placeholder="Ask RADO AI..." data-placeholder-en="Ask RADO AI..." data-placeholder-ru="Спросите RADO AI..." required>
+            <button class="send-icon" type="submit" aria-label="Send message" data-label-en="Send message" data-label-ru="Отправить сообщение">↑</button>
+          </form>
+          <p class="chat-feedback" id="chat-feedback" role="status" aria-live="polite"></p>
         </div>
       </section>
 
       <section class="approach section-wrap integration-section">
         <div class="section-heading">
-          <p class="eyebrow">РЕШЕНИЕ ВПИСЫВАЕТСЯ В ВАШУ СРЕДУ</p>
-          <h2>Нужные знания.<br><em>Подходящий канал.</em></h2>
+          <p class="eyebrow" data-en="BUILT TO FIT YOUR BUSINESS" data-ru="РЕШЕНИЕ ДЛЯ ВАШЕГО БИЗНЕСА">BUILT TO FIT YOUR BUSINESS</p>
+          <h2 data-en="Your knowledge.<br><em>Where people need it.</em>" data-ru="Ваши знания.<br><em>Там, где они нужны.</em>">Your knowledge.<br><em>Where people need it.</em></h2>
         </div>
         <div class="capability-grid">
-          <article><span>01</span><h3>Источники</h3><p>Документация, FAQ, инструкции, регламенты и согласованные источники данных.</p></article>
-          <article><span>02</span><h3>Каналы</h3><p>Виджет сайта, Telegram, мессенджеры с официальным API и интеграции через API.</p></article>
-          <article><span>03</span><h3>Размещение</h3><p>Cloud / Managed или On-Premise. Архитектура и доступ к внешним сервисам согласуются отдельно.</p></article>
-          <article><span>04</span><h3>Качество</h3><p>Проверяем ответы на согласованном наборе вопросов и обновляем базу знаний по мере изменений.</p></article>
+          <article><h3 data-en="Knowledge sources" data-ru="Источники знаний">Knowledge sources</h3><p data-en="Connect documentation, FAQs, guides, policies and other agreed materials." data-ru="Подключение документации, FAQ, инструкций, регламентов и других согласованных материалов.">Connect documentation, FAQs, guides, policies and other agreed materials.</p></article>
+          <article><h3 data-en="Interfaces" data-ru="Интерфейсы">Interfaces</h3><p data-en="Give people access through a website chat, Telegram or another agreed user interface." data-ru="Доступ к ассистенту через чат на сайте, Telegram или другой согласованный интерфейс.">Give people access through a website chat, Telegram or another agreed user interface.</p></article>
+          <article><h3 data-en="Integration options" data-ru="Варианты подключения">Integration options</h3><p data-en="Connect WhatsApp via its official API, or link CRM, ERP and internal systems through APIs." data-ru="Подключение WhatsApp через официальный API, а также CRM, ERP и внутренних систем через API.">Connect WhatsApp via its official API, or link CRM, ERP and internal systems through APIs.</p></article>
+          <article><h3 data-en="Deployment options" data-ru="Варианты размещения">Deployment options</h3><p data-en="Run the solution on infrastructure managed for your business, or on your company’s own servers, based on your requirements." data-ru="Размещение на инфраструктуре с обслуживанием для вашей компании или на собственных серверах компании-клиента — исходя из ваших требований.">Run the solution on infrastructure managed for your business, or on your company’s own servers, based on your requirements.</p></article>
         </div>
       </section>
 
       <section class="process-section">
         <div class="process-inner">
-          <div><p class="eyebrow">ОТ ЗАДАЧИ ДО ЗАПУСКА</p><h2>Понятный путь.<br><em>Без магии.</em></h2></div>
+          <div><p class="eyebrow" data-en="FROM FIRST CONVERSATION TO LAUNCH" data-ru="ОТ ПЕРВОГО ОБСУЖДЕНИЯ ДО ЗАПУСКА">FROM FIRST CONVERSATION TO LAUNCH</p><h2 data-en="A practical process.<br><em>Designed around you.</em>" data-ru="Практичный процесс.<br><em>С учётом ваших задач.</em>">A practical process.<br><em>Designed around you.</em></h2></div>
           <ol class="process-list">
-            <li><span>01</span><div><strong>Обсуждаем задачу</strong><p>Уточняем пользователей, каналы и критерии результата.</p></div></li>
-            <li><span>02</span><div><strong>Разбираем данные</strong><p>Оцениваем источники и готовим базу знаний.</p></div></li>
-            <li><span>03</span><div><strong>Проектируем и разрабатываем</strong><p>Настраиваем поведение, ограничения и нужные интеграции.</p></div></li>
-            <li><span>04</span><div><strong>Тестируем и запускаем</strong><p>Проверяем ответы, вносим улучшения и сопровождаем решение.</p></div></li>
+            <li><div><strong data-en="Understand the task" data-ru="Разбираемся в задаче">Understand the task</strong><p data-en="Align on users, workflows, integration options and project requirements." data-ru="Уточняем пользователей, процессы, варианты подключения и требования к проекту.">Align on users, workflows, integration options and project requirements.</p></div></li>
+            <li><div><strong data-en="Review your knowledge" data-ru="Изучаем материалы">Review your knowledge</strong><p data-en="Assess available sources and prepare the knowledge base." data-ru="Оцениваем источники и готовим базу знаний.">Assess available sources and prepare the knowledge base.</p></div></li>
+            <li><div><strong data-en="Design and build" data-ru="Проектируем и разрабатываем">Design and build</strong><p data-en="Shape assistant behavior, safeguards and agreed integrations." data-ru="Настраиваем поведение ассистента, ограничения и согласованные интеграции.">Shape assistant behavior, safeguards and agreed integrations.</p></div></li>
+            <li><div><strong data-en="Test, launch and improve" data-ru="Тестируем, запускаем, улучшаем">Test, launch and improve</strong><p data-en="Check answers against agreed questions and support the rollout." data-ru="Проверяем ответы на согласованных вопросах и сопровождаем запуск.">Check answers against agreed questions and support the rollout.</p></div></li>
           </ol>
         </div>
       </section>
 
       <section class="contact-section" id="contact">
-        <div class="contact-copy"><p class="eyebrow">ЕСТЬ ЗАДАЧА ДЛЯ AI?</p><h2>Давайте разберёмся,<br><em>подойдёт ли бот.</em></h2><p>Расскажите, кому и в каком канале нужна поддержка. Обсудим данные, ограничения и возможный план внедрения.</p></div>
+        <div class="contact-copy"><p class="eyebrow" data-en="LET’S TALK ABOUT YOUR BUSINESS" data-ru="ОБСУДИМ ВАШ БИЗНЕС">LET’S TALK ABOUT YOUR BUSINESS</p><h2 data-en="Book a consultation<br><em>about your project.</em>" data-ru="Запишитесь на консультацию<br><em>по вашему проекту.</em>">Book a consultation<br><em>about your project.</em></h2><p data-en="Tell us who needs support, where it should happen and what information the assistant should know. We’ll discuss a practical next step." data-ru="Расскажите, кому нужна поддержка, где она будет работать и какие сведения должен знать ассистент. Обсудим подходящий следующий шаг.">Tell us who needs support, where it should happen and what information the assistant should know. We’ll discuss a practical next step.</p></div>
         <div class="contact-placeholder">
           <form class="application-form" id="application-form">
-            <label for="application-name">Имя *</label>
+            <label for="application-name" data-en="Your name *" data-ru="Ваше имя *">Your name *</label>
             <input id="application-name" name="name" autocomplete="name" maxlength="120" required>
-            <label for="application-company">Компания</label>
-            <input id="application-company" name="company" autocomplete="organization" maxlength="160">
-            <label for="application-contact">Telegram, телефон или email *</label>
-            <input id="application-contact" name="contact" autocomplete="email" maxlength="320" required>
-            <label for="application-description">Коротко о задаче</label>
+            <label for="application-contact" data-en="Telegram or email *" data-ru="Telegram или email *">Telegram or email *</label>
+            <input id="application-contact" name="contact" autocomplete="email" maxlength="320" pattern="(?:[A-Za-z0-9.!#$%&amp;'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+|@[A-Za-z0-9_]{5,32}|https://t\.me/[A-Za-z0-9_]{5,32}/?)" title="Enter an email, Telegram @username, or https://t.me/username link" data-title-en="Enter an email, Telegram @username, or https://t.me/username link" data-title-ru="Укажите email, Telegram-ник с @ или ссылку https://t.me/username" required>
+            <label for="application-description" data-en="How can we help?" data-ru="Чем мы можем помочь?">How can we help?</label>
             <textarea id="application-description" name="description" maxlength="5000" rows="3"></textarea>
             <div class="form-trap" aria-hidden="true">
               <label for="application-website">Website</label>
               <input id="application-website" name="website" tabindex="-1" autocomplete="off">
             </div>
-            <button class="button button-light" type="submit">Отправить заявку <span aria-hidden="true">↗</span></button>
+            <button class="button button-light" type="submit"><span data-en="Book a consultation" data-ru="Записаться на консультацию">Book a consultation</span> <span aria-hidden="true">↗</span></button>
             <p class="form-feedback" id="application-feedback" role="status" aria-live="polite"></p>
           </form>
         </div>
       </section>
     </main>
 
-    <footer class="site-footer"><a class="wordmark" href="#top">AI<span>/</span>SUPPORT</a><span>Индивидуальная разработка AI-поддержки</span><a href="#top">Наверх ↑</a></footer>
-    <a class="floating-cta" href="#contact">Обсудить проект <span aria-hidden="true">↗</span></a>
+    <footer class="site-footer"><a class="wordmark" href="#top">RADO<span> AI</span></a><span data-en="Reasoning, Automation &amp; Digital Operations" data-ru="Reasoning, Automation &amp; Digital Operations">Reasoning, Automation &amp; Digital Operations</span><a href="#top" data-en="Back to top ↑" data-ru="Наверх ↑">Back to top ↑</a></footer>
+    <a class="floating-cta" href="#contact"><span data-en="Book a consultation" data-ru="Записаться на консультацию">Book a consultation</span> <span aria-hidden="true">↗</span></a>
     <script src="{{ url_for('static', path='/js/application.js') }}" defer></script>
+    <script src="{{ url_for('static', path='/js/chat.js') }}" defer></script>
+    <script src="{{ url_for('static', path='/js/language.js') }}" defer></script>
+    <script src="{{ url_for('static', path='/js/motion.js') }}" defer></script>
   </body>
 </html>

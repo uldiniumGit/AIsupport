@@ -18,9 +18,9 @@ def make_service(tmp_path: Path, results: list[dict[str, object]]) -> tuple[RagS
         qdrant,
         system_prompt_path=prompt_path,
         vector_size=2,
-        retrieval_limit=5,
+        retrieval_limit=8,
         score_threshold=0.2,
-        max_context_chars=200,
+        max_context_chars=400,
     )
     return service, openrouter, qdrant
 
@@ -51,7 +51,7 @@ def test_rag_service_retrieves_context_and_preserves_history(tmp_path: Path) -> 
 
     assert answer == "Answer from sources"
     assert sources == ["faq.md"]
-    qdrant.search.assert_awaited_once_with([0.1, 0.2], limit=5, score_threshold=0.2)
+    qdrant.search.assert_awaited_once_with([0.1, 0.2], limit=8, score_threshold=0.2)
     messages = openrouter.create_chat_completion.await_args.args[0]
     assert messages[0]["role"] == "system"
     assert "<knowledge_context>" in messages[0]["content"]
@@ -87,7 +87,7 @@ def test_rag_service_ignores_invalid_payload_text_and_limits_context(tmp_path: P
 
     system_message = openrouter.create_chat_completion.await_args.args[0][0]["content"]
     context = system_message.split("<knowledge_context>\n", 1)[1].split("\n</knowledge_context>", 1)[0]
-    assert len(context) <= 200
+    assert len(context) <= 400
     assert sources == ["first.md"]
     assert answer == "Answer from sources"
 

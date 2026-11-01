@@ -1,4 +1,5 @@
 import secrets
+from ipaddress import ip_address
 
 from redis.asyncio import Redis
 from redis.exceptions import RedisError
@@ -27,5 +28,9 @@ class RateLimiter:
 
 
 def request_identity(client_host: str | None) -> str:
-    # Do not trust forwarded headers unless a trusted proxy chain is configured.
-    return client_host or secrets.token_hex(16)
+    if client_host:
+        try:
+            return str(ip_address(client_host))
+        except ValueError:
+            pass
+    return secrets.token_hex(16)

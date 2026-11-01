@@ -61,12 +61,11 @@ class TelegramNotificationService:
     @staticmethod
     def _format_application(application: Application) -> str:
         def safe(value: str | None) -> str:
-            return html.escape(value or "—")
+            return html.escape(value or "Не указано")
 
         return (
             f"<b>Новая заявка #{application.id}</b>\n"
             f"<b>Имя:</b> {safe(application.name)}\n"
-            f"<b>Компания:</b> {safe(application.company)}\n"
-            f"<b>Контакт:</b> {safe(application.contact)}\n"
-            f"<b>Задача:</b> {safe(application.description)}"
+            f"<b>Telegram или email:</b> {safe(application.contact)}\n"
+            f"<b>Описание задачи:</b> {safe(application.description)}"
         )

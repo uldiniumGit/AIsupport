@@ -80,8 +80,8 @@ def test_current_service_knowledge_chunks_keep_within_configured_size() -> None:
     assert {chunk.source for chunk in chunks} == {
         "company.md",
         "faq.md",
-        "products.md",
+        "pricing.md",
+        "business_scenarios.md",
+        "consultation.md",
         "services.md",
-        "support_rules.md",
-        "troubleshooting.md",
     }

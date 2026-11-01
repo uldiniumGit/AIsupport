@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     app_env: str = "development"
     app_title: str = "AI Support"
     app_secret_key: SecretStr = SecretStr("")
+    trusted_proxy_hosts: str = ""
+    public_base_url: str = ""
 
     openrouter_api_key: SecretStr = SecretStr("")
     openrouter_chat_model: str = "openai/gpt-6-luna"
@@ -30,8 +32,8 @@ class Settings(BaseSettings):
     qdrant_collection: str = "ai_support_demo_openai_text_embedding_3_small"
     qdrant_vector_size: int = Field(default=1536, gt=0)
     knowledge_dir: str = "knowledge/demo"
-    qdrant_retrieval_limit: int = Field(default=5, ge=1, le=20)
-    qdrant_retrieval_score_threshold: float = Field(default=0.15, ge=0, le=1)
+    qdrant_retrieval_limit: int = Field(default=8, ge=1, le=20)
+    qdrant_retrieval_score_threshold: float = Field(default=0.20, ge=0, le=1)
 
     redis_url: str = "redis://redis:6379/0"
     database_url: str = "postgresql+asyncpg://aisupport:change-me@postgres:5432/aisupport"
@@ -47,7 +49,8 @@ class Settings(BaseSettings):
     session_cookie_name: str = "ai_support_session"
     session_cookie_secure: bool | None = None
     max_chat_history_chars: int = Field(default=20000, ge=1000, le=100000)
-    max_chat_context_chars: int = Field(default=8000, ge=500, le=40000)
+    max_chat_context_chars: int = Field(default=16000, ge=500, le=40000)
+    csrf_cookie_name: str = "ai_support_csrf"
     max_chat_message_chars: int = Field(default=2000, ge=1, le=10000)
     max_chat_history_messages: int = Field(default=20, ge=2, le=100)
     chat_rate_limit_per_minute: int = Field(default=10, ge=1, le=120)
@@ -64,6 +67,42 @@ class Settings(BaseSettings):
     def overlap_must_be_smaller_than_chunk_size(self) -> "Settings":
         if self.chunk_overlap >= self.chunk_size:
             raise ValueError("chunk_overlap must be smaller than chunk_size")
+        return self
+
+    @model_validator(mode="after")
+    def production_requires_secure_configuration(self) -> "Settings":
+        if self.app_env.lower() != "production":
+            return self
+
+        required_secrets = {
+            "APP_SECRET_KEY": self.app_secret_key.get_secret_value(),
+            "OPENROUTER_API_KEY": self.openrouter_api_key.get_secret_value(),
+            "TELEGRAM_BOT_TOKEN": self.telegram_bot_token.get_secret_value(),
+            "TELEGRAM_ADMIN_CHAT_ID": self.telegram_admin_chat_id,
+            "POSTGRES_PASSWORD": self.postgres_password.get_secret_value(),
+        }
+        missing = [name for name, value in required_secrets.items() if not value.strip()]
+        if missing:
+            raise ValueError("Missing required production settings: " + ", ".join(missing))
+
+        weak_values = [
+            name
+            for name, value in required_secrets.items()
+            if value.strip().lower() in {"change-me", "changeme", "password", "secret", "dev"}
+        ]
+        if weak_values:
+            raise ValueError("Weak production settings are not allowed: " + ", ".join(weak_values))
+
+        if not self.public_base_url.startswith("https://"):
+            raise ValueError("PUBLIC_BASE_URL must use https:// in production")
+        if "example.com" in self.public_base_url.lower():
+            raise ValueError("PUBLIC_BASE_URL must not use the example placeholder domain")
+        if "example.com" in self.trusted_proxy_hosts.lower():
+            raise ValueError("TRUSTED_PROXY_HOSTS must not use the example placeholder domain")
+        if not any(host.strip() for host in self.trusted_proxy_hosts.split(",")):
+            raise ValueError("TRUSTED_PROXY_HOSTS must contain at least one allowed hostname")
+        if self.session_cookie_secure is False:
+            raise ValueError("SESSION_COOKIE_SECURE cannot be false in production")
         return self
 
 

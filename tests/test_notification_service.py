@@ -36,7 +36,26 @@ def test_telegram_notification_sends_escaped_message() -> None:
     payload = call.kwargs["json"]
     assert payload["chat_id"] == "123"
     assert "&lt;script&gt;Alex&lt;/script&gt;" in payload["text"]
-    assert "A&amp;B" in payload["text"]
+    assert "&lt;support&gt; &amp; bot" in payload["text"]
+    assert "Telegram или email" in payload["text"]
+    assert "Описание задачи" in payload["text"]
+    assert "Компания" not in payload["text"]
+
+
+def test_telegram_message_shows_only_fields_currently_requested_by_form() -> None:
+    application = Application(
+        id=8,
+        name="Sam",
+        company="legacy company value",
+        contact="@sam_support",
+        description=None,
+    )
+    text = TelegramNotificationService._format_application(application)
+
+    assert "Sam" in text
+    assert "@sam_support" in text
+    assert "legacy company value" not in text
+    assert "Не указано" in text
 
 
 def test_telegram_notification_failure_is_returned_not_raised() -> None:

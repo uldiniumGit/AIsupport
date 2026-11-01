@@ -1,6 +1,5 @@
+import math
 from pathlib import Path
-from math import isfinite
-
 from app.repositories.vector_repository import VectorRepository
 from app.services.openrouter_service import OpenRouterService
 
@@ -37,15 +36,32 @@ class RagService:
         max_tokens: int,
         temperature: float,
     ) -> tuple[str, list[str]]:
-        query_vectors = await self._openrouter.create_embeddings([question])
-        if len(query_vectors) != 1:
-            raise ValueError("Expected exactly one query embedding")
-        query_vector = query_vectors[0]
-        if len(query_vector) != self._vector_size:
-            raise ValueError("Query embedding dimension differs from QDRANT_VECTOR_SIZE")
+        messages, sources = await self.prepare_messages_with_sources(question, history)
+        answer = await self._openrouter.create_chat_completion(
+            messages,
+            max_tokens=max_tokens,
+            temperature=temperature,
+        )
+        return answer, sources
 
+    async def prepare_messages(
+        self,
+        question: str,
+        history: list[dict[str, str]],
+    ) -> list[dict[str, str]]:
+        messages, _ = await self.prepare_messages_with_sources(question, history)
+        return messages
+
+    async def prepare_messages_with_sources(
+        self,
+        question: str,
+        history: list[dict[str, str]],
+    ) -> tuple[list[dict[str, str]], list[str]]:
+        query_vectors = await self._openrouter.create_embeddings([question])
+        if len(query_vectors) != 1 or len(query_vectors[0]) != self._vector_size:
+            raise ValueError("Query embedding dimension differs from QDRANT_VECTOR_SIZE")
         results = await self._qdrant.search(
-            query_vector,
+            query_vectors[0],
             limit=self._retrieval_limit,
             score_threshold=self._score_threshold,
         )
@@ -54,13 +70,15 @@ class RagService:
         remaining = self._max_context_chars
         for result in results:
             score = result.get("score")
-            if isinstance(score, (int, float)) and not isfinite(score):
+            if isinstance(score, bool) or (
+                isinstance(score, (int, float)) and not math.isfinite(score)
+            ):
                 continue
             text = result.get("text")
             if not isinstance(text, str) or not text.strip() or remaining <= 0:
                 continue
-            section = result.get("section")
             source = result.get("source")
+            section = result.get("section")
             label = " / ".join(str(value) for value in (source, section) if value)
             content = f"[Источник: {label}]\n{text.strip()}" if label else text.strip()
             content = content[:remaining]
@@ -78,14 +96,25 @@ class RagService:
                 + "\n\n---\n\n".join(context_parts)
                 + "\n</knowledge_context>"
             )
-        messages = [
-            {"role": "system", "content": system_prompt},
-            *history,
-            {"role": "user", "content": question},
-        ]
-        answer = await self._openrouter.create_chat_completion(
+        return (
+            [
+                {"role": "system", "content": system_prompt},
+                *history,
+                {"role": "user", "content": question},
+            ],
+            sources,
+        )
+
+    async def stream_answer(
+        self,
+        messages: list[dict[str, str]],
+        *,
+        max_tokens: int,
+        temperature: float,
+    ):
+        async for token in self._openrouter.stream_chat_completion(
             messages,
             max_tokens=max_tokens,
             temperature=temperature,
-        )
-        return answer, sources
+        ):
+            yield token

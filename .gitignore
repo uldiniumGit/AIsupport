@@ -1,4 +1,9 @@
 .env
+.env.*
+!.env.example
+!.env.prod.example
+deploy/certs/
+.env.prod.example
 .venv/
 __pycache__/
 *.py[cod]

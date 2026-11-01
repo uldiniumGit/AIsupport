@@ -4,6 +4,8 @@ from fastapi.testclient import TestClient
 
 from app.database import get_db_session
 from app.main import app
+from app.schemas.application import ApplicationCreate
+from pydantic import ValidationError
 
 
 class FakeSession:
@@ -58,6 +60,39 @@ def test_create_application_rejects_invalid_input() -> None:
         )
 
     assert response.status_code == 422
+
+
+def test_application_contact_accepts_email_telegram_username_and_link() -> None:
+    for contact in ("person@example.com", "@my_support", "https://t.me/my_support"):
+        application = ApplicationCreate(name="Person", contact=contact)
+        assert application.contact == contact
+
+
+def test_application_contact_rejects_other_formats_with_actionable_error() -> None:
+    for contact in ("person", "telegram.me/user", "http://t.me/user", "@ab"):
+        try:
+            ApplicationCreate(name="Person", contact=contact)
+        except ValidationError as exc:
+            assert "name@example.com" in str(exc)
+            assert "@username" in str(exc)
+            assert "https://t.me/username" in str(exc)
+        else:
+            raise AssertionError(f"Invalid contact was accepted: {contact}")
+
+
+def test_api_contact_validation_returns_specific_guidance() -> None:
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/applications",
+            json={"name": "Test", "contact": "not-a-contact"},
+        )
+
+    assert response.status_code == 422
+    detail = response.json()["detail"]
+    contact_error = next(error for error in detail if error["loc"][-1] == "contact")
+    assert "name@example.com" in contact_error["msg"]
+    assert "@username" in contact_error["msg"]
+    assert "https://t.me/username" in contact_error["msg"]
 
 
 def test_create_application_returns_503_if_rate_limiter_is_unavailable() -> None:

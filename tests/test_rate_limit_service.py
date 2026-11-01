@@ -3,7 +3,7 @@ import asyncio
 import pytest
 from redis.exceptions import RedisError
 
-from app.services.rate_limit_service import RateLimitExceeded, RateLimiter
+from app.services.rate_limit_service import RateLimitExceeded, RateLimiter, request_identity
 
 
 class FakePipeline:
@@ -66,3 +66,10 @@ def test_rate_limiter_propagates_redis_failure() -> None:
             )
 
     asyncio.run(scenario())
+
+
+def test_request_identity_normalizes_ip_and_does_not_parse_forwarded_chain() -> None:
+    assert request_identity("127.0.0.1") == "127.0.0.1"
+    assert request_identity("2001:0db8::1") == "2001:db8::1"
+    forwarded = request_identity("203.0.113.1, 10.0.0.2")
+    assert forwarded not in {"203.0.113.1", "10.0.0.2"}
