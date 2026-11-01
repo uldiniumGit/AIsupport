@@ -15,6 +15,8 @@ def test_home_page_renders_service_landing_page() -> None:
     assert '<html lang="en" data-language="en">' in response.text
     assert "RADO AI" in response.text
     assert "AI That Works for Your Business" in response.text
+    assert 'rel="icon" type="image/svg+xml"' in response.text
+    assert "/static/favicon.svg" in response.text
     assert 'href="#contact"' in response.text
     assert 'href="#demo"' in response.text
     assert 'id="language-toggle"' in response.text
@@ -67,6 +69,15 @@ def test_home_page_removes_old_mockup_and_company_field() -> None:
     assert "AI / ДЕМО-КОМПАНИЯ" not in response.text
     assert 'name="company"' not in response.text
     assert "chat-menu" not in response.text
+
+
+def test_rado_favicon_is_served_as_svg() -> None:
+    response = client.get("/static/favicon.svg")
+
+    assert response.status_code == 200
+    assert "image/svg+xml" in response.headers["content-type"]
+    assert "#162720" in response.text
+    assert "#b7dc63" in response.text
 
 
 def test_consultant_prompt_file_is_available_and_non_empty() -> None:
