@@ -61,7 +61,7 @@ class AtomicFakeRedis:
                 return 0
             self.data[slot_key] = reservation_id
             self.data[reservation_key] = reservation_raw
-            self.data[token_key] = reservation_id
+            self.data[token_key] = token
             self.data[reservation_token_key] = token
             for key in keys:
                 self.ttl[key] = int(ttl)
