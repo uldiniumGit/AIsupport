@@ -1,54 +1,53 @@
 import re
+from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
-EMAIL_PATTERN = re.compile(r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$")
-TELEGRAM_USERNAME_PATTERN = re.compile(r"^@[A-Za-z0-9_]{5,32}$")
-TELEGRAM_LINK_PATTERN = re.compile(r"^https://t\.me/[A-Za-z0-9_]{5,32}/?$")
+TELEGRAM_PATTERN = re.compile(r"(?:@[A-Za-z0-9_]{5,32}|https://t\.me/[A-Za-z0-9_]{5,32}/?)$")
 
 
 class ApplicationCreate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
 
     name: str = Field(min_length=1, max_length=120)
-    company: str | None = Field(default=None, max_length=160)
-    contact: str = Field(min_length=3, max_length=320)
-    description: str | None = Field(default=None, max_length=5000)
+    industry: str = Field(min_length=1, max_length=500)
+    problem: str = Field(min_length=1, max_length=5000)
+    consultation_at: datetime | None = None
+    telegram_contact: str | None = Field(default=None, min_length=6, max_length=200)
+    consultation_status: Literal["pending", "confirmed"] = "pending"
     website: str = Field(default="", max_length=200)
 
-    @field_validator("name", "contact")
+    @field_validator("name", "industry", "problem")
     @classmethod
     def required_values_must_not_be_blank(cls, value: str) -> str:
         if not value:
             raise ValueError("Field must not be blank")
         return value
 
-    @field_validator("contact")
+    @field_validator("consultation_at")
     @classmethod
-    def contact_must_be_email_or_telegram(cls, value: str) -> str:
-        if not (
-            EMAIL_PATTERN.fullmatch(value)
-            or TELEGRAM_USERNAME_PATTERN.fullmatch(value)
-            or TELEGRAM_LINK_PATTERN.fullmatch(value)
-        ):
-            raise ValueError(
-                "Укажите email (name@example.com), Telegram-ник с @ "
-                "(например, @username) или ссылку https://t.me/username"
-            )
+    def consultation_datetime_must_be_aware(cls, value: datetime | None) -> datetime | None:
+        if value is not None and (value.tzinfo is None or value.utcoffset() is None):
+            raise ValueError("consultation_at must include a timezone offset")
         return value
 
-    @field_validator("company", "description")
+    @field_validator("telegram_contact")
     @classmethod
-    def empty_optional_values_become_none(cls, value: str | None) -> str | None:
-        return value or None
+    def telegram_contact_is_valid(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        if not TELEGRAM_PATTERN.fullmatch(value):
+            raise ValueError("Use a Telegram @username or https://t.me/username link")
+        return value
 
     @field_validator("website")
     @classmethod
-    def empty_honeypot_is_normalized(cls, value: str) -> str:
+    def normalize_website(cls, value: str) -> str:
         return value.strip()
 
 
 class ApplicationCreated(BaseModel):
     id: int
-    message: str = "Заявка принята. Мы свяжемся с вами по указанному контакту."
+    message: str = "Заявка принята."

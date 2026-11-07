@@ -15,7 +15,7 @@ def make_service(response: httpx.Response) -> tuple[OpenRouterService, AsyncMock
     client.post = AsyncMock(return_value=response)
     service = OpenRouterService(
         SecretStr("test-key"),
-        "embedding/test-model",
+        chat_model="test/model",
         timeout_seconds=4,
         http_referer="https://example.test",
         client=client,
@@ -23,104 +23,27 @@ def make_service(response: httpx.Response) -> tuple[OpenRouterService, AsyncMock
     return service, client
 
 
+def test_openrouter_chat_requests_use_chat_api_not_embeddings() -> None:
+    service, client = make_service(
+        response_with_json(200, {"choices": [{"message": {"content": "Answer"}}]})
+    )
+    service._chat_model = "chat/model"
+    asyncio.run(
+        service.create_chat_completion(
+            [{"role": "user", "content": "Hello"}],
+            max_tokens=50,
+            temperature=0,
+        )
+    )
+    assert client.post.await_args.args[0].endswith("/chat/completions")
+
+
 def response_with_json(status: int, body: object) -> httpx.Response:
     return httpx.Response(
         status,
         json=body,
-        request=httpx.Request("POST", "https://openrouter.ai/api/v1/embeddings"),
+        request=httpx.Request("POST", "https://openrouter.ai/api/v1/chat/completions"),
     )
-
-
-def test_openrouter_embeddings_validates_dimensions_orders_results_and_sets_timeout() -> None:
-    service, client = make_service(
-        response_with_json(
-            200,
-            {
-                "data": [
-                    {"index": 1, "embedding": [0.3, 0.4]},
-                    {"index": 0, "embedding": [0.1, 0.2]},
-                ]
-            },
-        )
-    )
-
-    vectors = asyncio.run(service.create_embeddings(["first", "second"]))
-
-    assert vectors == [[0.1, 0.2], [0.3, 0.4]]
-    call = client.post.await_args
-    assert call.args[0].endswith("/embeddings")
-    assert call.kwargs["timeout"] == 4
-    assert call.kwargs["headers"]["Authorization"] == "Bearer test-key"
-    assert call.kwargs["headers"]["HTTP-Referer"] == "https://example.test"
-    assert call.kwargs["json"]["model"] == "embedding/test-model"
-
-
-@pytest.mark.parametrize(
-    "body",
-    [
-        {"data": []},
-        {"data": [{"index": 0, "embedding": []}]},
-        {"data": [{"index": 0, "embedding": ["bad"]}]},
-        {"data": [{"index": 3, "embedding": [0.1]}]},
-    ],
-)
-def test_openrouter_embeddings_rejects_malformed_responses(body: object) -> None:
-    service, _ = make_service(response_with_json(200, body))
-
-    with pytest.raises(OpenRouterError):
-        asyncio.run(service.create_embeddings(["query"]))
-
-
-def test_openrouter_embeddings_hides_provider_error_body() -> None:
-    response = httpx.Response(
-        429,
-        text=json.dumps({"error": {"message": "provider details"}}),
-        request=httpx.Request("POST", "https://openrouter.ai/api/v1/embeddings"),
-    )
-    service, _ = make_service(response)
-
-    with pytest.raises(OpenRouterError, match="HTTPStatusError") as exc_info:
-        asyncio.run(service.create_embeddings(["query"]))
-    assert "provider details" not in str(exc_info.value)
-
-
-def test_openrouter_embeddings_rejects_inconsistent_dimensions() -> None:
-    service, _ = make_service(
-        response_with_json(
-            200,
-            {
-                "data": [
-                    {"index": 0, "embedding": [0.1]},
-                    {"index": 1, "embedding": [0.1, 0.2]},
-                ]
-            },
-        )
-    )
-
-    with pytest.raises(OpenRouterError, match="inconsistent"):
-        asyncio.run(service.create_embeddings(["one", "two"]))
-
-
-def test_openrouter_embeddings_rejects_non_finite_values() -> None:
-    service, client = make_service(response_with_json(200, {"data": []}))
-    response = httpx.Response(
-        200,
-        content=b'{"data":[{"index":0,"embedding":[NaN]}]}',
-        headers={"content-type": "application/json"},
-        request=httpx.Request("POST", "https://openrouter.ai/api/v1/embeddings"),
-    )
-    client.post = AsyncMock(return_value=response)
-
-    with pytest.raises(OpenRouterError, match="invalid numeric"):
-        asyncio.run(service.create_embeddings(["query"]))
-
-
-def test_openrouter_embeddings_rejects_empty_input_without_request() -> None:
-    service, client = make_service(response_with_json(200, {"data": []}))
-
-    with pytest.raises(ValueError, match="non-empty"):
-        asyncio.run(service.create_embeddings([" "]))
-    client.post.assert_not_awaited()
 
 
 def test_openrouter_chat_completion_uses_configured_model_and_returns_content() -> None:
@@ -150,6 +73,9 @@ def test_openrouter_chat_completion_uses_configured_model_and_returns_content() 
 
 def test_openrouter_chat_completion_rejects_missing_model() -> None:
     service, client = make_service(response_with_json(200, {"choices": []}))
+    service._chat_model = ""
+    service._chat_model = ""
+    service._chat_model = ""
 
     with pytest.raises(OpenRouterConfigurationError, match="OPENROUTER_CHAT_MODEL"):
         asyncio.run(
@@ -160,6 +86,55 @@ def test_openrouter_chat_completion_rejects_missing_model() -> None:
             )
         )
     client.post.assert_not_awaited()
+
+
+def test_openrouter_function_calling_sends_tools_and_returns_tool_calls() -> None:
+    message = {
+        "role": "assistant",
+        "content": None,
+        "tool_calls": [{
+            "id": "call-1",
+            "type": "function",
+            "function": {"name": "find_consultation_slots", "arguments": "{}"},
+        }],
+    }
+    service, client = make_service(
+        response_with_json(200, {"choices": [{"message": message}]})
+    )
+    tools = [{"type": "function", "function": {"name": "find_consultation_slots"}}]
+
+    result = asyncio.run(
+        service.create_chat_completion_with_tools(
+            [{"role": "system", "content": "Prompt"}, {"role": "user", "content": "Book"}],
+            tools,
+            max_tokens=300,
+            temperature=0.2,
+        )
+    )
+
+    assert result["tool_calls"][0]["function"]["name"] == "find_consultation_slots"
+    payload = client.post.await_args.kwargs["json"]
+    assert payload["tools"] == tools
+    assert payload["tool_choice"] == "auto"
+    assert payload["parallel_tool_calls"] is False
+
+
+def test_openrouter_function_calling_rejects_malformed_tool_call() -> None:
+    service, _ = make_service(
+        response_with_json(
+            200,
+            {"choices": [{"message": {"role": "assistant", "tool_calls": [{"id": "call"}]}}]},
+        )
+    )
+    with pytest.raises(OpenRouterError, match="malformed tool call"):
+        asyncio.run(
+            service.create_chat_completion_with_tools(
+                [{"role": "user", "content": "book"}],
+                [{"type": "function", "function": {"name": "test"}}],
+                max_tokens=100,
+                temperature=0,
+            )
+        )
 
 
 def test_openrouter_streaming_parses_tokens_and_done_marker() -> None:
@@ -190,7 +165,6 @@ def test_openrouter_streaming_parses_tokens_and_done_marker() -> None:
 
     service = OpenRouterService(
         SecretStr("test-key"),
-        "embedding/test-model",
         chat_model="chat/model",
         client=FakeClient(),
     )

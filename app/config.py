@@ -1,6 +1,5 @@
 from functools import lru_cache
-import re
-
+from pathlib import Path
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -20,20 +19,12 @@ class Settings(BaseSettings):
 
     openrouter_api_key: SecretStr = SecretStr("")
     openrouter_chat_model: str = "openai/gpt-6-luna"
-    openrouter_embedding_model: str = "openai/text-embedding-3-small"
     openrouter_http_referer: str = ""
     openrouter_app_title: str = "AI Support"
     openrouter_timeout_seconds: float = Field(default=30.0, gt=0, le=120)
     chat_max_tokens: int = Field(default=700, ge=64, le=4000)
     chat_temperature: float = Field(default=0.2, ge=0, le=2)
 
-    qdrant_url: str = "http://qdrant:6333"
-    qdrant_api_key: SecretStr = SecretStr("")
-    qdrant_collection: str = "ai_support_demo_openai_text_embedding_3_small"
-    qdrant_vector_size: int = Field(default=1536, gt=0)
-    knowledge_dir: str = "knowledge/demo"
-    qdrant_retrieval_limit: int = Field(default=8, ge=1, le=20)
-    qdrant_retrieval_score_threshold: float = Field(default=0.20, ge=0, le=1)
 
     redis_url: str = "redis://redis:6379/0"
     database_url: str = "postgresql+asyncpg://aisupport:change-me@postgres:5432/aisupport"
@@ -41,33 +32,39 @@ class Settings(BaseSettings):
     postgres_user: str = "aisupport"
     postgres_password: SecretStr = SecretStr("")
 
-    telegram_bot_token: SecretStr = SecretStr("")
+    telegram_client_bot_token: SecretStr = SecretStr("")
+    telegram_bot_username: str = ""
     telegram_admin_chat_id: str = ""
+    telegram_admin_bot_token: SecretStr = SecretStr("")
+    telegram_webhook_secret: SecretStr = SecretStr("")
     telegram_http_timeout_seconds: float = Field(default=5.0, gt=0, le=30)
 
     session_ttl_seconds: int = Field(default=3600, ge=1800, le=3600)
     session_cookie_name: str = "ai_support_session"
     session_cookie_secure: bool | None = None
     max_chat_history_chars: int = Field(default=20000, ge=1000, le=100000)
-    max_chat_context_chars: int = Field(default=16000, ge=500, le=40000)
     csrf_cookie_name: str = "ai_support_csrf"
     max_chat_message_chars: int = Field(default=2000, ge=1, le=10000)
     max_chat_history_messages: int = Field(default=20, ge=2, le=100)
     chat_rate_limit_per_minute: int = Field(default=10, ge=1, le=120)
     application_rate_limit_per_hour: int = Field(default=5, ge=1, le=100)
-    chunk_size: int = Field(default=800, ge=100, le=5000)
-    chunk_overlap: int = Field(default=100, ge=0, le=1000)
+    booking_enabled: bool = False
+    booking_reservation_ttl_seconds: int = Field(default=18000, ge=300, le=18000)
+    booking_timezone: str = "Europe/Moscow"
+    consultation_cleanup_interval_seconds: int = Field(default=86400, ge=60, le=86400)
+    agent_tools_enabled: bool = False
+    prompt_only_chat_enabled: bool = False
+    agent_review_mode: bool = False
+    default_language: str = "ru"
+
+    @property
+    def system_prompt_path(self) -> Path:
+        return Path(__file__).resolve().parent / "prompts" / "consultant_system.md"
 
     @field_validator("session_cookie_secure", mode="before")
     @classmethod
     def blank_cookie_setting_uses_default(cls, value: object) -> object:
         return None if value == "" else value
-
-    @model_validator(mode="after")
-    def overlap_must_be_smaller_than_chunk_size(self) -> "Settings":
-        if self.chunk_overlap >= self.chunk_size:
-            raise ValueError("chunk_overlap must be smaller than chunk_size")
-        return self
 
     @model_validator(mode="after")
     def production_requires_secure_configuration(self) -> "Settings":
@@ -77,7 +74,8 @@ class Settings(BaseSettings):
         required_secrets = {
             "APP_SECRET_KEY": self.app_secret_key.get_secret_value(),
             "OPENROUTER_API_KEY": self.openrouter_api_key.get_secret_value(),
-            "TELEGRAM_BOT_TOKEN": self.telegram_bot_token.get_secret_value(),
+            "TELEGRAM_CLIENT_BOT_TOKEN": self.telegram_client_bot_token.get_secret_value(),
+            "TELEGRAM_ADMIN_BOT_TOKEN": self.telegram_admin_bot_token.get_secret_value(),
             "TELEGRAM_ADMIN_CHAT_ID": self.telegram_admin_chat_id,
             "POSTGRES_PASSWORD": self.postgres_password.get_secret_value(),
         }
@@ -92,6 +90,17 @@ class Settings(BaseSettings):
         ]
         if weak_values:
             raise ValueError("Weak production settings are not allowed: " + ", ".join(weak_values))
+
+        if not self.telegram_bot_username:
+            raise ValueError("TELEGRAM_BOT_USERNAME must be configured in production")
+        if not self.telegram_webhook_secret.get_secret_value():
+            raise ValueError("TELEGRAM_WEBHOOK_SECRET must be configured in production")
+        if not self.telegram_webhook_secret.get_secret_value():
+            raise ValueError("TELEGRAM_WEBHOOK_SECRET must be configured in production")
+        if not self.telegram_webhook_secret.get_secret_value().isascii() or not all(
+            char.isalnum() or char in "_-" for char in self.telegram_webhook_secret.get_secret_value()
+        ):
+            raise ValueError("TELEGRAM_WEBHOOK_SECRET contains unsupported characters")
 
         if not self.public_base_url.startswith("https://"):
             raise ValueError("PUBLIC_BASE_URL must use https:// in production")

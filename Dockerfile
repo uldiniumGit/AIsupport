@@ -13,6 +13,7 @@ COPY app/prompts ./app/prompts
 COPY knowledge ./knowledge
 COPY scripts ./scripts
 COPY migrations ./migrations
+COPY tests ./tests
 COPY alembic.ini .
 
 RUN addgroup --system app && adduser --system --ingroup app app \

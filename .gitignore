@@ -3,7 +3,10 @@
 !.env.example
 !.env.prod.example
 deploy/certs/
+deploy/secrets/*.json
+!deploy/secrets/.gitkeep
 .env.prod.example
+RADO_AI_OPERATIONS_LOCAL.md
 .venv/
 __pycache__/
 *.py[cod]

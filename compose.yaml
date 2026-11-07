@@ -7,26 +7,21 @@ services:
       APP_SECRET_KEY: ${APP_SECRET_KEY:-}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       OPENROUTER_CHAT_MODEL: ${OPENROUTER_CHAT_MODEL:-}
-      OPENROUTER_EMBEDDING_MODEL: ${OPENROUTER_EMBEDDING_MODEL:-openai/text-embedding-3-small}
       OPENROUTER_HTTP_REFERER: ${OPENROUTER_HTTP_REFERER:-}
       OPENROUTER_APP_TITLE: ${OPENROUTER_APP_TITLE:-AI Support}
       OPENROUTER_TIMEOUT_SECONDS: ${OPENROUTER_TIMEOUT_SECONDS:-30}
       CHAT_MAX_TOKENS: ${CHAT_MAX_TOKENS:-700}
       CHAT_TEMPERATURE: ${CHAT_TEMPERATURE:-0.2}
-      QDRANT_URL: ${QDRANT_URL:-http://qdrant:6333}
-      QDRANT_API_KEY: ${QDRANT_API_KEY:-}
-      QDRANT_COLLECTION: ${QDRANT_COLLECTION:-ai_support_demo_openai_text_embedding_3_small}
-      QDRANT_VECTOR_SIZE: ${QDRANT_VECTOR_SIZE:-1536}
-      KNOWLEDGE_DIR: ${KNOWLEDGE_DIR:-knowledge/demo}
-      QDRANT_RETRIEVAL_LIMIT: ${QDRANT_RETRIEVAL_LIMIT:-8}
-      QDRANT_RETRIEVAL_SCORE_THRESHOLD: ${QDRANT_RETRIEVAL_SCORE_THRESHOLD:-0.20}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
       DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://aisupport:${POSTGRES_PASSWORD:-change-me}@postgres:5432/aisupport}
       POSTGRES_DB: ${POSTGRES_DB:-aisupport}
       POSTGRES_USER: ${POSTGRES_USER:-aisupport}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
-      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CLIENT_BOT_TOKEN: ${TELEGRAM_CLIENT_BOT_TOKEN:-}
+      TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
+      TELEGRAM_ADMIN_BOT_TOKEN: ${TELEGRAM_ADMIN_BOT_TOKEN:-}
       TELEGRAM_ADMIN_CHAT_ID: ${TELEGRAM_ADMIN_CHAT_ID:-}
+      TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
       TELEGRAM_HTTP_TIMEOUT_SECONDS: ${TELEGRAM_HTTP_TIMEOUT_SECONDS:-5}
       SESSION_TTL_SECONDS: ${SESSION_TTL_SECONDS:-3600}
       SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:-ai_support_session}
@@ -35,19 +30,21 @@ services:
       MAX_CHAT_MESSAGE_CHARS: ${MAX_CHAT_MESSAGE_CHARS:-2000}
       MAX_CHAT_HISTORY_MESSAGES: ${MAX_CHAT_HISTORY_MESSAGES:-20}
       MAX_CHAT_HISTORY_CHARS: ${MAX_CHAT_HISTORY_CHARS:-20000}
-      MAX_CHAT_CONTEXT_CHARS: ${MAX_CHAT_CONTEXT_CHARS:-16000}
       CHAT_RATE_LIMIT_PER_MINUTE: ${CHAT_RATE_LIMIT_PER_MINUTE:-10}
       APPLICATION_RATE_LIMIT_PER_HOUR: ${APPLICATION_RATE_LIMIT_PER_HOUR:-5}
-      CHUNK_SIZE: ${CHUNK_SIZE:-800}
-      CHUNK_OVERLAP: ${CHUNK_OVERLAP:-100}
+      BOOKING_ENABLED: ${BOOKING_ENABLED:-false}
+      AGENT_TOOLS_ENABLED: ${AGENT_TOOLS_ENABLED:-false}
+      PROMPT_ONLY_CHAT_ENABLED: ${PROMPT_ONLY_CHAT_ENABLED:-false}
+      AGENT_REVIEW_MODE: ${AGENT_REVIEW_MODE:-false}
+      BOOKING_RESERVATION_TTL_SECONDS: ${BOOKING_RESERVATION_TTL_SECONDS:-18000}
+      BOOKING_TIMEZONE: ${BOOKING_TIMEZONE:-Europe/Moscow}
+      CONSULTATION_CLEANUP_INTERVAL_SECONDS: ${CONSULTATION_CLEANUP_INTERVAL_SECONDS:-86400}
     expose:
       - "8000"
     depends_on:
       postgres:
         condition: service_healthy
       redis:
-        condition: service_healthy
-      qdrant:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://localhost:8000/health', timeout=3)"]
@@ -80,17 +77,6 @@ services:
       timeout: 3s
       retries: 10
 
-  qdrant:
-    image: qdrant/qdrant:v1.13.6
-    volumes:
-      - qdrant_data:/qdrant/storage
-    healthcheck:
-      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/6333"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-
 volumes:
   postgres_data:
   redis_data:
-  qdrant_data:

@@ -10,10 +10,19 @@ def test_settings_load_defaults_and_validate_limits() -> None:
     assert settings.app_env == "development"
     assert settings.session_ttl_seconds == 3600
     assert settings.max_chat_history_chars == 20000
-    assert settings.qdrant_retrieval_limit == 8
-    assert settings.qdrant_retrieval_score_threshold == 0.20
-    assert settings.max_chat_context_chars == 16000
-    assert settings.chunk_overlap < settings.chunk_size
+    assert settings.booking_enabled is False
+    assert settings.booking_reservation_ttl_seconds == 18000
+    assert settings.booking_timezone == "Europe/Moscow"
+    assert settings.telegram_bot_username == ""
+    assert settings.telegram_admin_bot_token.get_secret_value() == ""
+    assert settings.telegram_client_bot_token.get_secret_value() == ""
+    assert settings.telegram_webhook_secret.get_secret_value() == ""
+    assert settings.agent_tools_enabled is False
+    assert settings.prompt_only_chat_enabled is False
+    assert settings.agent_review_mode is False
+    assert settings.default_language == "ru"
+    assert settings.system_prompt_path.name == "consultant_system.md"
+    assert settings.consultation_cleanup_interval_seconds == 86400
     assert settings.openrouter_chat_model == "openai/gpt-6-luna"
 
 
@@ -23,11 +32,6 @@ def test_blank_session_cookie_secure_setting_uses_environment_default(monkeypatc
     settings = Settings(_env_file=None)
 
     assert settings.session_cookie_secure is None
-
-
-def test_settings_reject_chunk_overlap_equal_to_chunk_size() -> None:
-    with pytest.raises(ValidationError, match="chunk_overlap must be smaller"):
-        Settings(_env_file=None, chunk_size=200, chunk_overlap=200)
 
 
 def test_production_settings_fail_fast_when_required_secrets_missing() -> None:
@@ -41,7 +45,10 @@ def test_production_settings_require_https_and_secure_cookies() -> None:
         "app_env": "production",
         "app_secret_key": "a-unique-secret-value-that-is-not-default",
         "openrouter_api_key": "openrouter-secret-value",
-        "telegram_bot_token": "telegram-secret-value",
+        "telegram_client_bot_token": "telegram-client-secret-value",
+        "telegram_admin_bot_token": "admin-telegram-secret-value",
+        "telegram_bot_username": "rado_ai_test_bot",
+        "telegram_webhook_secret": "unique-webhook-secret",
         "telegram_admin_chat_id": "123456",
         "postgres_password": "a-unique-postgres-password",
         "trusted_proxy_hosts": "rado.example.test",
@@ -65,7 +72,10 @@ def test_production_settings_accept_secure_complete_configuration() -> None:
         app_env="production",
         app_secret_key="unique-app-secret",
         openrouter_api_key="openrouter-secret",
-        telegram_bot_token="telegram-secret",
+        telegram_client_bot_token="telegram-client-secret",
+        telegram_admin_bot_token="admin-telegram-secret",
+        telegram_bot_username="rado_ai_test_bot",
+        telegram_webhook_secret="unique-webhook-secret",
         telegram_admin_chat_id="123456",
         postgres_password="unique-database-secret",
         public_base_url="https://rado.example.test",
@@ -82,7 +92,10 @@ def test_production_settings_reject_known_development_secrets() -> None:
             app_env="production",
             app_secret_key="change-me",
             openrouter_api_key="openrouter-secret",
-            telegram_bot_token="telegram-secret",
+            telegram_client_bot_token="telegram-client-secret",
+            telegram_admin_bot_token="admin-telegram-secret",
+            telegram_bot_username="rado_ai_test_bot",
+            telegram_webhook_secret="unique-webhook-secret",
             telegram_admin_chat_id="123456",
             postgres_password="unique-database-secret",
             public_base_url="https://rado.example.test",
@@ -96,7 +109,10 @@ def test_production_settings_require_a_trusted_host_allowlist() -> None:
         "app_env": "production",
         "app_secret_key": "unique-app-secret",
         "openrouter_api_key": "openrouter-secret",
-        "telegram_bot_token": "telegram-secret",
+        "telegram_client_bot_token": "telegram-client-secret",
+        "telegram_admin_bot_token": "admin-telegram-secret",
+        "telegram_bot_username": "rado_ai_test_bot",
+        "telegram_webhook_secret": "unique-webhook-secret",
         "telegram_admin_chat_id": "123456",
         "postgres_password": "unique-database-secret",
         "public_base_url": "https://rado.example.test",
@@ -117,8 +133,11 @@ def test_migration_service_passes_every_required_production_setting() -> None:
     for variable in (
         "APP_SECRET_KEY",
         "OPENROUTER_API_KEY",
-        "TELEGRAM_BOT_TOKEN",
+        "TELEGRAM_CLIENT_BOT_TOKEN",
+        "TELEGRAM_ADMIN_BOT_TOKEN",
+        "TELEGRAM_BOT_USERNAME",
         "TELEGRAM_ADMIN_CHAT_ID",
+        "TELEGRAM_WEBHOOK_SECRET",
         "POSTGRES_PASSWORD",
         "PUBLIC_BASE_URL",
         "TRUSTED_PROXY_HOSTS",

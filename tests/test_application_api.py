@@ -21,10 +21,15 @@ def test_create_application_persists_and_returns_confirmation() -> None:
 
     async def create(_session, data):
         assert data.name == "Alex"
-        assert data.company == "Acme"
-        assert data.contact == "alex@example.test"
-        assert data.description == "Support bot"
-        return type("SavedApplication", (), {"id": 42})()
+        assert data.industry == "Retail"
+        assert data.problem == "Support bot"
+        assert data.telegram_contact is None
+        assert data.consultation_status == "pending"
+        return type(
+            "SavedApplication",
+            (),
+            {"id": 42, "consultation_at": None, "consultation_status": "pending"},
+        )()
 
     app.dependency_overrides[get_db_session] = fake_db_session
     with (
@@ -37,18 +42,14 @@ def test_create_application_persists_and_returns_confirmation() -> None:
             "/api/applications",
             json={
                 "name": "Alex",
-                "company": "Acme",
-                "contact": "alex@example.test",
-                "description": "Support bot",
+                "industry": "Retail",
+                "problem": "Support bot",
             },
         )
     app.dependency_overrides.clear()
 
     assert response.status_code == 201
-    assert response.json() == {
-        "id": 42,
-        "message": "Заявка принята. Мы свяжемся с вами по указанному контакту.",
-    }
+    assert response.json() == {"id": 42, "message": "Заявка принята."}
     notify.assert_awaited_once()
 
 
@@ -62,19 +63,33 @@ def test_create_application_rejects_invalid_input() -> None:
     assert response.status_code == 422
 
 
-def test_application_contact_accepts_email_telegram_username_and_link() -> None:
-    for contact in ("person@example.com", "@my_support", "https://t.me/my_support"):
-        application = ApplicationCreate(name="Person", contact=contact)
-        assert application.contact == contact
+def test_application_schema_accepts_optional_telegram_username_or_link() -> None:
+    from datetime import datetime, timezone
+
+    for contact in (None, "@my_support", "https://t.me/my_support"):
+        application = ApplicationCreate(
+            name="Person",
+            industry="Retail",
+            problem="Customer support automation",
+            consultation_at=None,
+            telegram_contact=contact,
+        )
+        assert application.telegram_contact == contact
 
 
-def test_application_contact_rejects_other_formats_with_actionable_error() -> None:
-    for contact in ("person", "telegram.me/user", "http://t.me/user", "@ab"):
+def test_application_telegram_rejects_other_formats() -> None:
+    from datetime import datetime, timezone
+
+    for contact in ("person@example.test", "telegram.me/user", "http://t.me/user"):
         try:
-            ApplicationCreate(name="Person", contact=contact)
+            ApplicationCreate(
+                name="Person",
+                industry="Retail",
+                problem="Customer support automation",
+                consultation_at=datetime(2026, 11, 10, 9, tzinfo=timezone.utc),
+                telegram_contact=contact,
+            )
         except ValidationError as exc:
-            assert "name@example.com" in str(exc)
-            assert "@username" in str(exc)
             assert "https://t.me/username" in str(exc)
         else:
             raise AssertionError(f"Invalid contact was accepted: {contact}")
@@ -84,15 +99,16 @@ def test_api_contact_validation_returns_specific_guidance() -> None:
     with TestClient(app) as client:
         response = client.post(
             "/api/applications",
-            json={"name": "Test", "contact": "not-a-contact"},
+            json={
+                "name": "Test", "industry": "Retail", "problem": "Need help",
+                "consultation_at": None, "telegram_contact": "not-a-contact",
+            },
         )
 
     assert response.status_code == 422
     detail = response.json()["detail"]
-    contact_error = next(error for error in detail if error["loc"][-1] == "contact")
-    assert "name@example.com" in contact_error["msg"]
-    assert "@username" in contact_error["msg"]
-    assert "https://t.me/username" in contact_error["msg"]
+    telegram_error = next(error for error in detail if error["loc"][-1] == "telegram_contact")
+    assert "https://t.me/username" in telegram_error["msg"]
 
 
 def test_create_application_returns_503_if_rate_limiter_is_unavailable() -> None:
@@ -108,8 +124,8 @@ def test_create_application_returns_503_if_rate_limiter_is_unavailable() -> None
         TestClient(app) as client,
     ):
         response = client.post(
-            "/api/applications",
-            json={"name": "Alex", "contact": "alex@example.test"},
+                "/api/applications",
+                json={"name": "Alex", "industry": "Retail", "problem": "Need help"},
         )
     app.dependency_overrides.clear()
 
@@ -129,7 +145,10 @@ def test_create_application_honeypot_is_not_persisted() -> None:
     ):
         response = client.post(
             "/api/applications",
-            json={"name": "Bot", "contact": "bot@example.test", "website": "spam"},
+            json={
+                "name": "Bot", "industry": "Retail", "problem": "Spam",
+            "consultation_at": None, "website": "spam",
+            },
         )
     app.dependency_overrides.clear()
 
@@ -149,8 +168,8 @@ def test_create_application_returns_429_when_rate_limit_is_exceeded() -> None:
         TestClient(app) as client,
     ):
         response = client.post(
-            "/api/applications",
-            json={"name": "Alex", "contact": "alex@example.test"},
+                "/api/applications",
+                json={"name": "Alex", "industry": "Retail", "problem": "Need help"},
         )
     app.dependency_overrides.clear()
 
@@ -177,9 +196,9 @@ def test_create_application_rolls_back_on_database_error() -> None:
         patch("app.main.notification_service.notify_application", new_callable=AsyncMock) as notify,
         TestClient(app) as client,
     ):
-        response = client.post(
-            "/api/applications",
-            json={"name": "Alex", "contact": "alex@example.test"},
+            response = client.post(
+                "/api/applications",
+                json={"name": "Alex", "industry": "Retail", "problem": "Need help"},
         )
     app.dependency_overrides.clear()
 
@@ -195,7 +214,11 @@ def test_telegram_failure_does_not_undo_saved_application() -> None:
         yield session
 
     async def create(*_args):
-        return type("SavedApplication", (), {"id": 43})()
+        return type(
+            "SavedApplication",
+            (),
+            {"id": 43, "consultation_at": None, "consultation_status": "pending"},
+        )()
 
     app.dependency_overrides[get_db_session] = fake_db_session
     with (
@@ -204,9 +227,9 @@ def test_telegram_failure_does_not_undo_saved_application() -> None:
         patch("app.main.notification_service.notify_application", new_callable=AsyncMock, return_value=False) as notify,
         TestClient(app) as client,
     ):
-        response = client.post(
-            "/api/applications",
-            json={"name": "Alex", "contact": "alex@example.test"},
+            response = client.post(
+                "/api/applications",
+                json={"name": "Alex", "industry": "Retail", "problem": "Need help"},
         )
     app.dependency_overrides.clear()
 
