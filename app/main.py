@@ -468,6 +468,7 @@ async def create_chat_booking(
         raise HTTPException(status_code=503, detail="Consultation booking is not enabled yet")
     if not TELEGRAM_PATTERN.fullmatch(data.telegram_contact):
         raise HTTPException(status_code=422, detail="Enter a valid Telegram contact.")
+    booking_stage = "validate_session"
     try:
         session_id = request.cookies.get(settings.session_cookie_name)
         if not session_id:
@@ -493,6 +494,7 @@ async def create_chat_booking(
                 slot_start=data.slot_start,
                 brief={"industry": stored_data.industry, "product_and_support_problem": stored_data.problem, "desired_outcome": "Not collected"},
             )
+        booking_stage = "get_existing_reservation"
         reservation = await booking_reservation_service.get_reservation_for_slot(data.slot_start)
         if reservation is not None:
             if reservation.get("session_id") != session_id:
@@ -510,10 +512,12 @@ async def create_chat_booking(
                 )
                 return {"confirmation_url": confirmation_url, "status": application.consultation_status}
         if reservation is None:
+            booking_stage = "reserve_slot"
             reservation = await booking_reservation_service.reserve_slot_for_session(booking_request, session_id)
         if reservation is None:
             raise HTTPException(status_code=409, detail="This consultation time is no longer available.")
         try:
+            booking_stage = "create_pending_application"
             application = await application_service.create_chat_pending_consultation(
                 session,
                 ApplicationCreate(
@@ -526,23 +530,47 @@ async def create_chat_booking(
                 ),
             )
         except (ConsultationSlotTaken, SQLAlchemyError, ValueError, RedisError):
-            await booking_reservation_service.release(reservation["confirmation_token"])
+            try:
+                await booking_reservation_service.release(reservation["confirmation_token"])
+            except RedisError as release_exc:
+                logger.warning(
+                    "Chat booking reservation cleanup failed: stage=%s error_type=%s",
+                    booking_stage,
+                    type(release_exc).__name__,
+                )
             await session.rollback()
             raise
         try:
+            booking_stage = "attach_pending_application"
             await booking_reservation_service.attach_pending_application(data.slot_start, application.id)
         except (ConsultationSlotTaken, RedisError):
-            await booking_reservation_service.release(reservation["confirmation_token"])
+            try:
+                await booking_reservation_service.release(reservation["confirmation_token"])
+            except RedisError as release_exc:
+                logger.warning(
+                    "Chat booking reservation cleanup failed: stage=%s error_type=%s",
+                    booking_stage,
+                    type(release_exc).__name__,
+                )
             await session.rollback()
             raise
         reservation["application_id"] = application.id
         reservation["telegram_contact"] = data.telegram_contact
         try:
+            booking_stage = "update_reservation"
             await booking_reservation_service.update_reservation(reservation)
         except RedisError:
-            await booking_reservation_service.release(reservation["confirmation_token"])
+            try:
+                await booking_reservation_service.release(reservation["confirmation_token"])
+            except RedisError as release_exc:
+                logger.warning(
+                    "Chat booking reservation cleanup failed: stage=%s error_type=%s",
+                    booking_stage,
+                    type(release_exc).__name__,
+                )
             await session.rollback()
             raise
+        booking_stage = "persist_session_state"
         await booking_session.save_selected_application_id(session_id, application.id)
         await booking_session.remove_offered_slot(session_id, data.slot_start.isoformat())
         confirmation_url = (
@@ -560,7 +588,8 @@ async def create_chat_booking(
         await session.rollback()
         sqlstate = getattr(getattr(exc, "orig", None), "sqlstate", None)
         logger.warning(
-            "Chat booking persistence failed: error_type=%s sqlstate=%s",
+            "Chat booking persistence failed: stage=%s error_type=%s sqlstate=%s",
+            booking_stage,
             type(exc).__name__,
             sqlstate or "unavailable",
         )

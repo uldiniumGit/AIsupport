@@ -1,5 +1,11 @@
 services:
   app:
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import Request, urlopen; urlopen(Request('http://127.0.0.1:8000/health', headers={'Host': 'rado.aiworkers.team'}), timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
     environment:
       APP_ENV: production
       SESSION_COOKIE_SECURE: "true"

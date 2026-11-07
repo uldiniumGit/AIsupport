@@ -846,7 +846,7 @@ def test_chat_booking_logs_safe_database_error_metadata(monkeypatch, caplog) -> 
         )
 
     assert response.status_code == 503
-    assert "Chat booking persistence failed: error_type=SQLAlchemyError sqlstate=unavailable" in caplog.text
+    assert "Chat booking persistence failed: stage=create_pending_application error_type=SQLAlchemyError sqlstate=unavailable" in caplog.text
     assert "sensitive database details" not in caplog.text
 
 
