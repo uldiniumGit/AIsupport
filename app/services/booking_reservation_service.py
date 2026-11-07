@@ -252,7 +252,7 @@ class BookingReservationService:
         raw = json.dumps(reservation, ensure_ascii=False, separators=(",", ":"))
         created = await self._redis.eval(
             BOOK_RESERVATION_LUA,
-            4,
+            5,
             f"booking:slot:{slot_key}",
             f"booking:reservation:{reservation_id}",
             token_key,

@@ -53,7 +53,7 @@ class AtomicFakeRedis:
             self.data.pop(f"booking:reservation:{reservation_id}", None)
             self.data.pop(token_key, None)
             return 1
-        if "booking:slot:" in keys[0] and "SET', KEYS[3]" in script:
+        if "booking:slot:" in keys[0] and "SET', KEYS[4]" in script:
             slot_key, reservation_key, token_key, reservation_token_key = keys
             reservation_id, ttl, reservation_raw, token = argv
             if slot_key in self.data:
