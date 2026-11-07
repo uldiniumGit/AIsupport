@@ -48,12 +48,6 @@ def upgrade() -> None:
         "consultation_status_new",
         server_default="pending",
     )
-    op.create_check_constraint(
-        "ck_applications_consultation_status",
-        "applications",
-        "consultation_status_new IN ('pending', 'confirmed')",
-    )
-
     op.drop_index("uq_applications_consultation_slot", table_name="applications")
     indexes = sa.inspect(op.get_bind()).get_indexes("applications")
     if any(index["name"] == "ix_applications_consultation_at" for index in indexes):
