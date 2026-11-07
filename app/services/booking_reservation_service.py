@@ -29,7 +29,6 @@ redis.call('SET', KEYS[1], ARGV[1], 'EX', ARGV[2])
 redis.call('SET', KEYS[2], ARGV[3], 'EX', ARGV[2])
 redis.call('SET', KEYS[3], ARGV[4], 'EX', ARGV[2])
 redis.call('SET', KEYS[4], ARGV[5], 'EX', ARGV[2])
-redis.call('SET', KEYS[5], ARGV[6], 'EX', ARGV[2])
 return 1
 """
 
@@ -252,7 +251,7 @@ class BookingReservationService:
         raw = json.dumps(reservation, ensure_ascii=False, separators=(",", ":"))
         created = await self._redis.eval(
             BOOK_RESERVATION_LUA,
-            5,
+            4,
             f"booking:slot:{slot_key}",
             f"booking:reservation:{reservation_id}",
             token_key,
