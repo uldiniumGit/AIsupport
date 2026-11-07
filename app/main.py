@@ -558,6 +558,12 @@ async def create_chat_booking(
         raise HTTPException(status_code=409, detail="This consultation time is no longer available.") from exc
     except (RedisError, SQLAlchemyError) as exc:
         await session.rollback()
+        sqlstate = getattr(getattr(exc, "orig", None), "sqlstate", None)
+        logger.warning(
+            "Chat booking persistence failed: error_type=%s sqlstate=%s",
+            type(exc).__name__,
+            sqlstate or "unavailable",
+        )
         raise HTTPException(status_code=503, detail="Could not create the consultation request.") from exc
     except ValueError as exc:
         await session.rollback()

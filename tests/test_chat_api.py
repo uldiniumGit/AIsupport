@@ -810,6 +810,46 @@ def test_chat_booking_releases_slot_if_pending_database_insert_fails(monkeypatch
     release.assert_awaited_once_with("opaque-token")
 
 
+def test_chat_booking_logs_safe_database_error_metadata(monkeypatch, caplog) -> None:
+    import logging
+
+    from sqlalchemy.exc import SQLAlchemyError
+
+    from app.main import settings
+
+    monkeypatch.setattr(settings, "booking_enabled", True)
+    session_service = FakeSessionService()
+    session_service.slot_selection_done = AsyncMock(return_value=True)
+    session_service.get_booking_data = AsyncMock(return_value={
+        "name": "Alex", "industry": "Retail", "problem": "Support backlog", "website_language": "en"
+    })
+    session_service.is_offered_slot = AsyncMock(return_value=True)
+    reservation = {"reservation_id": "opaque-id", "confirmation_token": "opaque-token", "status": "reserved"}
+    with (
+        patch("app.main.validate_csrf"),
+        patch("app.main.get_session_service", return_value=session_service),
+        patch("app.main.booking_reservation_service.reserve_slot_for_session", new_callable=AsyncMock, return_value=reservation),
+        patch("app.main.booking_reservation_service.get_reservation_for_slot", new_callable=AsyncMock, return_value=None),
+        patch("app.main.booking_reservation_service.release", new_callable=AsyncMock, return_value=True),
+        patch(
+            "app.main.application_service.create_chat_pending_consultation",
+            new_callable=AsyncMock,
+            side_effect=SQLAlchemyError("sensitive database details"),
+        ),
+        TestClient(app) as client,
+        caplog.at_level(logging.WARNING, logger="app.main"),
+    ):
+        client.cookies.set("ai_support_session", "session-id")
+        response = client.post(
+            "/api/chat/booking",
+            json={"slot_start": "2030-01-02T09:00:00+03:00", "telegram_contact": "@alex_user"},
+        )
+
+    assert response.status_code == 503
+    assert "Chat booking persistence failed: error_type=SQLAlchemyError sqlstate=unavailable" in caplog.text
+    assert "sensitive database details" not in caplog.text
+
+
 def test_chat_booking_returns_success_when_telegram_link_is_not_configured(monkeypatch) -> None:
     from app.main import settings
 
