@@ -104,7 +104,7 @@ h1 em, h2 em { color: var(--green); font-weight: 700; }
 .chat-topbar { min-height: 82px; padding: 0 26px; display: flex; align-items: center; gap: 14px; border-bottom: 1px solid rgba(241, 240, 233, .18); background: #282f43; }
 .chat-avatar { width: 42px; height: 42px; font-size: 16px; }
 .chat-messages { min-height: 380px; padding: 28px 26px; display: flex; flex-direction: column; gap: 18px; background: #171b2a; }
-.message { max-width: 88%; padding: 16px 18px; border-radius: 8px; font-size: 16px; line-height: 1.7; }
+.message { max-width: 88%; padding: 16px 18px; border-radius: 0; font-size: 16px; line-height: 1.7; }
 .message > :not(:first-child) { margin-top: 8px; }
 .message strong { font-weight: 700; }
 .message em { font-style: italic; }
@@ -255,7 +255,7 @@ h1 em, h2 em { color: var(--green); font-weight: 700; }
 .telegram-contact-form label { color: #f1f0e9; }
 .telegram-contact-form input { background: #171b2a; color: #f1f0e9; border-color: #59627a; }
 .telegram-contact-feedback, .telegram-contact-feedback[data-state="error"] { color: #c4c7ce; }
-.consultation-slot-day { border-color: rgba(241, 240, 233, .3); background: #202638; }
+.consultation-slot-day { border: 0; background: transparent; }
 .consultation-slot-day legend { color: #f1f0e9; }
 .consultation-slot-option { color: #f1f0e9; border-color: #59627a; }
 .consultation-slot-option:has(input:checked) { border-color: var(--green); background: #38431f; }
