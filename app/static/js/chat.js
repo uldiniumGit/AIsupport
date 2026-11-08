@@ -248,7 +248,7 @@ function appendConsultationSlots(slots) {
   const grouped = new Map();
   for (const slot of slots) {
     const date = new Date(slot);
-    const dayKey = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Moscow" }).format(date);
+    const dayKey = new Intl.DateTimeFormat("sv-SE").format(date);
     if (!grouped.has(dayKey)) grouped.set(dayKey, []);
     grouped.get(dayKey).push({ slot, date });
   }
@@ -260,7 +260,7 @@ function appendConsultationSlots(slots) {
     day.className = "consultation-slot-day";
     const legend = document.createElement("legend");
     legend.textContent = new Intl.DateTimeFormat(document.documentElement.lang, {
-      timeZone: "Europe/Moscow", weekday: "long", day: "numeric", month: "long",
+      weekday: "long", day: "numeric", month: "long",
     }).format(daySlots[0].date);
     day.append(legend);
     for (const { slot, date } of daySlots) {
@@ -273,8 +273,8 @@ function appendConsultationSlots(slots) {
       radio.addEventListener("change", () => { selected = slot; });
       const time = document.createElement("span");
       time.textContent = new Intl.DateTimeFormat(document.documentElement.lang, {
-        timeZone: "Europe/Moscow", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
-      }).format(date) + " UTC+03:00";
+        hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+      }).format(date);
       label.append(radio, time);
       day.append(label);
     }
