@@ -177,7 +177,7 @@ function appendTelegramContactForm() {
       feedback.textContent = localizedChatCopy().telegramSaved;
       if (confirmationUrl) {
         const link = document.createElement("a");
-        link.className = "telegram-confirmation-link";
+        link.className = "telegram-confirmation-link slot-button";
         link.href = confirmationUrl;
         link.target = "_blank";
         link.rel = "noopener noreferrer";
@@ -189,6 +189,7 @@ function appendTelegramContactForm() {
       if (confirmationUrl) {
         const retryButton = document.createElement("button");
         retryButton.type = "button";
+        retryButton.className = "slot-button telegram-confirmation-retry";
         retryButton.textContent = localizedChatCopy().openTelegram;
         retryButton.addEventListener("click", () => window.open(confirmationUrl, "_blank", "noopener"));
         feedback.append(retryButton);
