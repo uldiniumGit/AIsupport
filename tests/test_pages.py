@@ -52,8 +52,9 @@ def test_home_page_renders_service_landing_page() -> None:
     assert 'class="hero-signal-art"' not in response.text
     assert 'class="hero-visual"' not in response.text
     assert '.hero-service-line {' in css
-    assert '.chat-messages { min-height: 380px; padding: 28px 26px; display: flex; flex-direction: column; gap: 18px; background: #171b2a; }' in css
-    assert '.message { max-width: 88%; padding: 16px 18px; border-radius: 8px;' in css
+    assert '.chat-messages { padding: 28px 26px; display: flex; flex-direction: column; gap: 18px; background: #171b2a; }' in css
+    assert '.message { max-width: 88%; padding: 16px 18px; border-radius: 0;' in css
+    assert ".chat-messages { flex: 1 1 auto; min-height: 0; max-height: 360px; overflow-y: auto; }" in css
     assert '*:not(.status-dot):not(.use-card-icon):not(.chat-avatar):not(.message)' in css
     assert 'h1, h2 { font-family: Inter, "Segoe UI", Arial, sans-serif; font-weight: 750;' in css
     assert 'h1 em, h2 em { color: var(--green); font-weight: 700; }' in css
@@ -154,18 +155,59 @@ def test_chat_frontend_renders_slots_and_posts_booking_details() -> None:
     assert "https://t\\\\.me/" in script
     assert 'fetch("/api/chat/booking"' in script
     assert "Open Telegram to confirm" in script
+    assert "telegram-confirmation-link" in script
+    assert "telegram-confirmation-retry" not in script
+    assert 'openButton.className = "slot-button telegram-confirmation-link"' in script
+    assert 'window.open(confirmationUrl, "_blank", "noopener,noreferrer")' in script
+    css = (Path(__file__).resolve().parents[1] / "app" / "static" / "css" / "site.css").read_text(encoding="utf-8")
+    assert ".telegram-confirmation-link,\n.telegram-confirmation-link:hover,\n.telegram-confirmation-link:focus-visible { border-color: var(--green); background: var(--green); color: #171b2a; }" in css
 
 
-def test_chat_frontend_keeps_input_available_when_no_consultation_slots_exist() -> None:
+def test_chat_frontend_keeps_main_form_hidden_when_no_consultation_slots_exist() -> None:
     from pathlib import Path
 
     script = (Path(__file__).resolve().parents[1] / "app" / "static" / "js" / "chat.js").read_text(encoding="utf-8")
 
     assert 'if (!Array.isArray(slots) || slots.length === 0)' in script
     empty_slots_branch = script.split('if (!Array.isArray(slots) || slots.length === 0)', 1)[1].split("return;", 1)[0]
-    assert "chatInput.disabled = false" in empty_slots_branch
-    assert "chatForm.hidden = false" in empty_slots_branch
+    assert "chatInput.disabled = true" in script.split("function appendConsultationSlots(slots) {", 1)[1].split("function ensureChatSession", 1)[0]
+    slots_branch = script.split("function appendConsultationSlots(slots) {", 1)[1].split("function ensureChatSession", 1)[0]
+    assert "chatForm.hidden = false" in slots_branch
+    assert 'chatForm.style.display = "flex"' in slots_branch
+    assert 'chatForm.classList.add("chat-form-slots")' in slots_branch
+    assert 'chatInput.placeholder = ""' in slots_branch
+    assert '?.setAttribute("hidden", "")' in slots_branch
+    css = (Path(__file__).resolve().parents[1] / "app" / "static" / "css" / "site.css").read_text(encoding="utf-8")
+    assert ".chat-widget:not(:has(#chat-form[hidden])) .chat-messages { min-height: 380px; }" in css
+    assert ".chat-widget:not(:has(#chat-form[hidden])) .chat-messages { min-height: 320px; }" in css
+    assert ".chat-form-slots { pointer-events: none; }" in css
+    assert ".chat-form-slots button[hidden] { display: none; }" in css
+    assert ".chat-preview { min-height: 530px; overflow: hidden;" in css
+    assert ".chat-preview { min-height: 500px;" in css
+    assert ".chat-messages { flex: 1 1 auto; min-height: 0; max-height: 360px; overflow-y: auto; }" in css
     assert 'chatMessages.querySelector(".consultation-slot-days")' not in script
+
+
+def test_chat_frontend_hides_chat_input_after_slots_through_telegram() -> None:
+    from pathlib import Path
+
+    script = (Path(__file__).resolve().parents[1] / "app" / "static" / "js" / "chat.js").read_text(encoding="utf-8")
+    slots_branch = script.split("function appendConsultationSlots(slots) {", 1)[1].split("function ensureChatSession", 1)[0]
+    submit_handler = script.split('form.addEventListener("submit", async (event) => {', 1)[1].split("form.append", 1)[0]
+
+    assert 'chatForm.dataset.bookingSlotsShown = "true"' in slots_branch
+    assert "chatInput.disabled = true" in slots_branch
+    assert "chatForm.hidden = false" in slots_branch
+    assert 'chatForm.style.display = "flex"' in slots_branch
+    assert 'chatForm.classList.add("chat-form-slots")' in slots_branch
+    slot_selected_branch = slots_branch.split('selectedSlot = selected;', 1)[1]
+    assert "chatForm.dataset.bookingSlotsShown = \"true\"" in slot_selected_branch
+    assert "chatForm.hidden = false" in slot_selected_branch
+    assert 'chatForm.style.display = "flex"' in slot_selected_branch
+    assert 'chatForm.classList.add("chat-form-slots")' in slot_selected_branch
+    assert "chatInput.disabled = true" in slot_selected_branch
+    assert "chatInput.disabled = true" in slot_selected_branch
+    assert "chatForm.hidden = chatIsCompleted" in script
 
 
 def test_chat_form_submit_prevents_full_page_navigation() -> None:

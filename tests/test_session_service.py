@@ -26,6 +26,14 @@ class FakeRedis:
         self.data.pop(key, None)
         self.expirations.pop(key, None)
 
+    async def eval(self, script: str, numkeys: int, *args):
+        key, raw_updates, ttl = args
+        current = json.loads(self.data.get(key, "{}"))
+        current.update(json.loads(raw_updates))
+        encoded = json.dumps(current)
+        await self.set(key, encoded, ex=int(ttl))
+        return encoded
+
 
 def make_service(redis: FakeRedis, **overrides: int) -> SessionService:
     options = {

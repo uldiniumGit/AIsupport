@@ -9,7 +9,7 @@ AGENT_TOOLS: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "accept_booking_data",
-            "description": "Save any newly collected booking fields. Pass known values and omit fields not yet collected. Call again as information arrives.",
+            "description": "Update only facts explicitly stated by the visitor. Set field status to provided or declined only when explicit; set consultation_readiness to accepted only for clear consent/direct booking request, deferred for clear postponement/refusal, otherwise unknown. Omit unchanged fields.",
             "parameters": AgentBookingData.model_json_schema(),
         },
     },
@@ -42,9 +42,15 @@ class BookingAgentService:
         if not (self._settings.prompt_only_chat_enabled and self._settings.agent_tools_enabled):
             raise ValueError("Booking chat is disabled")
         saved = await session_service.get_booking_data(request_id)
-        if saved and not AgentBookingData.model_validate(saved).missing_fields():
+        if (
+            saved
+            and saved.get("consultation_readiness") == "accepted"
+            and not AgentBookingData.model_validate(saved).missing_fields()
+            and await session_service.slots_shown(request_id)
+        ):
             raise ValueError("Booking data was already completed; agent should not be called again")
         for _ in range(8):
+            completed_data = False
             result = await self._openrouter.create_chat_completion_with_tools(
                 messages,
                 AGENT_TOOLS,
@@ -67,7 +73,6 @@ class BookingAgentService:
                 if key in result and (key != "content" or result[key] is not None)
             }
             messages.append(assistant_message)
-            completed_data = False
             for call in tool_calls:
                 if not isinstance(call, dict) or not isinstance(call.get("id"), str):
                     raise ValueError("OpenRouter returned an invalid tool call")
@@ -109,7 +114,10 @@ class BookingAgentService:
                     }
                 )
             if completed_data:
-                slots = await self._find_consultation_slots(request_id, session_service)
+                try:
+                    slots = await self._find_consultation_slots(request_id, session_service)
+                except Exception:
+                    return self._schedule_unavailable_message()
                 return self._slot_selection_message(slots)
         raise ValueError("Booking agent exceeded the tool-call limit")
 
@@ -126,21 +134,27 @@ class BookingAgentService:
             return {"ok": False, "error": "Booking tools are disabled"}
         if name == "accept_booking_data":
             data = AgentBookingData.model_validate(arguments)
-            values = data.model_dump(exclude_none=True)
+            values = data.model_dump(exclude_unset=True, exclude_none=True)
+            for field in ("name", "industry", "problem"):
+                status_key = f"{field}_status"
+                if field in arguments and status_key not in arguments:
+                    values[status_key] = "provided"
+                if arguments.get(status_key) == "declined":
+                    values[field] = None
             values.setdefault("website_language", self._settings.default_language)
+            if "consultation_readiness" not in arguments:
+                values["consultation_readiness"] = (await session_service.get_booking_data(request_id) or {}).get(
+                    "consultation_readiness", "unknown"
+                )
             saved = await session_service.merge_booking_data(request_id, values)
-            missing = AgentBookingData.model_validate(saved).missing_fields()
-            if not missing:
-                return {
-                    "ok": True,
-                    "booking_data": saved,
-                    "missing_fields": [],
-                    "action": "continue_to_slot_selection",
-                }
+            validated = AgentBookingData.model_validate(saved)
+            missing = validated.missing_fields()
+            if not missing and validated.consultation_readiness == "accepted":
+                return {"ok": True, "action": "continue_to_slot_selection"}
             return {
                 "ok": True,
-                "booking_data": saved,
                 "missing_fields": missing,
+                "consultation_readiness": validated.consultation_readiness,
             }
         return {"ok": False, "error": "Unknown tool"}
 
@@ -150,13 +164,25 @@ class BookingAgentService:
             language = "en"
         if language == "ru":
             if slots:
-                return "Спасибо, я сохранил информацию о вашей задаче. Выберите подходящее время консультации из списка."
-            return "Спасибо, я сохранил информацию о вашей задаче. Сейчас свободных времён для консультации нет."
+                return "Выберите подходящее время консультации из списка."
+            return self._schedule_unavailable_message()
         if slots:
-            return "Thank you, I saved the details of your request. Please choose a suitable consultation time from the list."
-        return "Thank you, I saved the details of your request. There are currently no consultation times available."
+            return "Please choose a suitable consultation time from the list."
+        return self._schedule_unavailable_message()
+
+    def _schedule_unavailable_message(self) -> str:
+        if self._settings.default_language == "ru":
+            return "Расписание временно недоступно. Попробуйте выбрать время позже."
+        return "The schedule is temporarily unavailable. Please try again later."
 
     async def _find_consultation_slots(self, request_id: str, session_service: Any) -> list[str]:
+        booking_data = await session_service.get_booking_data(request_id)
+        if not booking_data:
+            raise ValueError("Booking state is missing")
+        state = AgentBookingData.model_validate(booking_data)
+        if state.consultation_readiness != "accepted" or state.missing_fields():
+            raise ValueError("Booking state is not ready for slot selection")
+        slots: list[str] = []
         async for database_session in self._applications.database_session():
             slots = await self._applications.find_agent_availability_for_request(
                 database_session,
@@ -164,8 +190,6 @@ class BookingAgentService:
                 timezone_name=self._settings.booking_timezone,
             )
             break
-        else:
-            slots = []
-        await session_service.save_offered_slots(request_id, slots)
-        await session_service.mark_slots_shown(request_id)
+        if not await session_service.save_slots_shown_if_ready(request_id, slots):
+            raise ValueError("Booking state changed before slot selection")
         return slots

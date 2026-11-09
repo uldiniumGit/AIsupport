@@ -10,10 +10,30 @@ class FakeSessionService:
     def __init__(self) -> None:
         self.data = None
         self.offered_slots = []
+        self.shown_slots = False
 
     async def merge_booking_data(self, _session_id: str, values: dict) -> dict:
         self.data = {**(self.data or {}), **values}
+        for field in ("name", "industry", "problem"):
+            if self.data.get(f"{field}_status") == "declined":
+                self.data[field] = None
         return self.data
+
+    async def save_slots_shown_if_ready(self, _session_id: str, slots: list[str]) -> bool:
+        from app.schemas.agent_tools import AgentBookingData
+
+        state = AgentBookingData.model_validate(self.data)
+        if state.consultation_readiness != "accepted" or state.missing_fields():
+            return False
+        self.offered_slots = slots
+        self.shown_slots = True
+        return True
+
+    async def slots_shown(self, _session_id: str) -> bool:
+        return self.shown_slots
+
+    async def clear_slots_shown(self, _session_id: str) -> None:
+        self.shown_slots = False
 
     async def get_booking_data(self, _session_id: str) -> dict | None:
         return self.data
@@ -148,6 +168,7 @@ def test_accepting_third_required_field_saves_it_without_loading_slots_inside_ag
                 "name": "Taylor",
                 "industry": "SaaS",
                 "problem": "Support backlog",
+                "consultation_readiness": "accepted",
                 "website_language": "en",
             }),
         },
@@ -200,7 +221,10 @@ def test_agent_merges_collected_fields_and_stops_after_saving_third_value() -> N
     )
 
     assert answer == "This response must not be used."
-    assert session.data == {"name": "Alex", "industry": "Retail", "website_language": "en"}
+    assert session.data == {
+            "name": "Alex", "industry": "Retail", "name_status": "provided",
+        "industry_status": "provided", "website_language": "en", "consultation_readiness": "unknown",
+    }
     assert openrouter.create_chat_completion_with_tools.await_count == 2
     assert session.offered_slots == []
 
@@ -216,8 +240,8 @@ def test_two_turns_collect_and_merge_required_business_fields() -> None:
         ),
         (
             "Хочу автоматизировать ответы на частые вопросы пациентов",
-            '{"problem":"Автоматизация ответов на частые вопросы пациентов"}',
-            "Thank you, I saved the details of your request. There are currently no consultation times available.",
+            '{"problem":"Автоматизация ответов на частые вопросы пациентов","website_language":"ru"}',
+            "Хотите обсудить это на консультации?",
             {
                 "name": "Ирина",
                 "industry": "Стоматология",
@@ -230,16 +254,19 @@ def test_two_turns_collect_and_merge_required_business_fields() -> None:
     session = FakeSessionService()
 
     for message, arguments, expected_answer, expected_data, expected_missing in turns:
+        tool_payload = json.loads(arguments)
+        if expected_missing or expected_answer == "Хотите обсудить это на консультации?":
+            tool_payload["consultation_readiness"] = "unknown"
         service, openrouter = make_service([
             {
                 "role": "assistant",
                 "tool_calls": [{
                     "id": f"call-{len(expected_data)}",
                     "type": "function",
-                    "function": {"name": "accept_booking_data", "arguments": arguments},
+                    "function": {"name": "accept_booking_data", "arguments": json.dumps(tool_payload)},
                 }],
             },
-            *([{"role": "assistant", "content": expected_answer}] if expected_missing else []),
+            *([{"role": "assistant", "content": expected_answer}] if tool_payload.get("consultation_readiness") == "unknown" else []),
         ])
         service._applications.database_session = lambda: fake_database_session()
         service._applications.find_agent_availability_for_request = AsyncMock(return_value=[])
@@ -253,14 +280,18 @@ def test_two_turns_collect_and_merge_required_business_fields() -> None:
         ))
 
         assert answer == expected_answer
-        assert {key: value for key, value in session.data.items() if key != "website_language"} == {
-            key: value for key, value in expected_data.items() if key != "website_language"
-        }
+        normalized_expected = dict(expected_data)
+        normalized_expected.setdefault("consultation_readiness", "unknown")
+        if "consultation_readiness" not in normalized_expected and expected_missing:
+            normalized_expected["consultation_readiness"] = "unknown"
+        actual = {key: value for key, value in session.data.items() if key not in {"name_status", "industry_status", "problem_status"}}
+        assert actual == normalized_expected
         if not expected_missing:
             assert answer == expected_answer
-            assert service._applications.find_agent_availability_for_request.await_count == 1
+            if session.data.get("consultation_readiness") == "accepted":
+                assert service._applications.find_agent_availability_for_request.await_count == 1
         else:
-            tool_result = openrouter.create_chat_completion_with_tools.await_args_list[1].args[0][-1]
+            tool_result = openrouter.create_chat_completion_with_tools.await_args_list[0].args[0][-1]
             result = json.loads(tool_result["content"])
             assert result["missing_fields"] == expected_missing
             assert result["ok"] is True
@@ -275,8 +306,8 @@ def run_two_dialog_turns() -> list[dict]:
         ),
         (
             "Хочу автоматизировать ответы на частые вопросы пациентов",
-            '{"problem":"Автоматизация ответов на частые вопросы пациентов","website_language":"ru"}',
-            "Thank you, I saved the details of your request. There are currently no consultation times available.",
+            '{"problem":"Автоматизация ответов на частые вопросы пациентов","website_language":"ru","consultation_readiness":"unknown"}',
+            "Хотите обсудить это на консультации?",
         ),
     ]
     session = FakeSessionService()
@@ -288,13 +319,23 @@ def run_two_dialog_turns() -> list[dict]:
         }
         expected_missing = ["problem"] if index == 1 else []
         expected_data = json.loads(arguments)
+        tool_payload = json.loads(arguments)
+        if index == 2:
+            tool_payload["consultation_readiness"] = "unknown"
+            expected_data["consultation_readiness"] = "unknown"
         if index > 1:
             previous = results[-1]["data"]
             expected_data = {**previous, **expected_data}
         expected_data.setdefault("website_language", "en")
+        if index == 1:
+            expected_data["consultation_readiness"] = "unknown"
+        for field in ("name", "industry", "problem"):
+            if expected_data.get(field):
+                expected_data[f"{field}_status"] = "provided"
+        followup = reply if expected_missing or index == 2 else None
         service, _ = make_service([
-            {"role": "assistant", "tool_calls": [call]},
-            *([{"role": "assistant", "content": reply}] if expected_missing else []),
+            {"role": "assistant", "tool_calls": [{**call, "function": {**call["function"], "arguments": json.dumps(tool_payload)}}]},
+            *([{"role": "assistant", "content": followup}] if followup else []),
         ])
         service._applications.database_session = lambda: fake_database_session()
         service._applications.find_agent_availability_for_request = AsyncMock(return_value=[])
@@ -307,6 +348,7 @@ def run_two_dialog_turns() -> list[dict]:
             session_service=session,
         ))
         assert answer == reply
+        expected_data.setdefault("consultation_readiness", "unknown")
         assert session.data == expected_data
         results.append({"answer": answer, "data": dict(session.data), "missing": expected_missing})
     return results
@@ -323,7 +365,10 @@ def test_agent_card_complete_after_two_turn_manual_flow() -> None:
     assert final_data["name"] == "Ирина"
     assert final_data["industry"] == "Стоматология"
     assert final_data["problem"] == "Автоматизация ответов на частые вопросы пациентов"
-    assert set(final_data) == {"name", "industry", "problem", "website_language"}
+    assert set(final_data) == {
+        "name", "industry", "problem", "name_status", "industry_status", "problem_status",
+        "website_language", "consultation_readiness",
+    }
     assert final_data.get("telegram_contact") is None
 
 
@@ -356,3 +401,157 @@ def test_agent_cannot_call_tools_not_allowed_by_current_prompt() -> None:
     assert answer == "I can help with your business request."
     tool_result = json.loads(openrouter.create_chat_completion_with_tools.await_args_list[1].args[0][-1]["content"])
     assert tool_result == {"ok": False, "error": "Unknown tool"}
+
+
+def call_booking_tool(session: FakeSessionService, payload: dict) -> dict:
+    service, _ = make_service([])
+    service._applications.database_session = lambda: fake_database_session()
+    return asyncio.run(service._call_tool("accept_booking_data", payload, "session", session))
+
+
+def test_complete_fields_without_consent_do_not_show_calendar() -> None:
+    session = FakeSessionService()
+    result = call_booking_tool(session, {
+        "name": "Alex",
+        "industry": "Retail",
+        "problem": "Support backlog",
+        "consultation_readiness": "unknown",
+    })
+
+    assert result["missing_fields"] == []
+    assert session.shown_slots is False
+    assert session.data["consultation_readiness"] == "unknown"
+
+
+def test_complete_fields_with_explicit_consent_authorize_calendar_transition() -> None:
+    session = FakeSessionService()
+    result = call_booking_tool(session, {
+        "name": "Alex",
+        "industry": "Retail",
+        "problem": "Support backlog",
+        "consultation_readiness": "accepted",
+    })
+
+    assert result == {"ok": True, "action": "continue_to_slot_selection"}
+
+
+def test_deferred_readiness_does_not_show_calendar_after_all_fields() -> None:
+    session = FakeSessionService()
+    result = call_booking_tool(session, {
+        "name": "Alex",
+        "industry": "Retail",
+        "problem": "Support backlog",
+        "consultation_readiness": "deferred",
+    })
+
+    assert result["missing_fields"] == []
+    assert session.shown_slots is False
+
+
+def test_declined_field_and_consent_satisfy_readiness_when_other_fields_are_resolved() -> None:
+    session = FakeSessionService()
+    result = call_booking_tool(session, {
+        "name_status": "declined",
+        "industry": "Retail",
+        "problem": "Support backlog",
+        "consultation_readiness": "accepted",
+    })
+
+    assert result["action"] == "continue_to_slot_selection"
+    assert session.data["name"] is None
+
+
+def test_early_booking_request_records_acceptance_but_keeps_missing_fields() -> None:
+    session = FakeSessionService()
+    result = call_booking_tool(session, {
+        "consultation_readiness": "accepted",
+        "name": "Alex",
+    })
+
+    assert result["missing_fields"] == ["industry", "problem"]
+    assert session.shown_slots is False
+    assert session.data["consultation_readiness"] == "accepted"
+
+
+def test_booking_reply_handles_slot_gating_without_unbound_local_error() -> None:
+    session = FakeSessionService()
+    service, _ = make_service([
+        {"role": "assistant", "tool_calls": [{
+            "id": "call", "function": {"name": "accept_booking_data", "arguments": json.dumps({
+                "name": "Alex", "industry": "Retail", "problem": "Support", "consultation_readiness": "unknown",
+            })},
+        }]},
+        {"role": "assistant", "content": "Would you like to book a consultation?"},
+    ])
+
+    answer = asyncio.run(service.reply(
+        "Here is my business information", [], max_tokens=300, temperature=0,
+        request_id="session", session_service=session,
+    ))
+
+    assert answer == "Would you like to book a consultation?"
+    assert session.shown_slots is False
+
+
+def test_schedule_lookup_failure_returns_unavailable_message() -> None:
+    session = FakeSessionService()
+    session.data = {
+        "name": "Alex", "industry": "Retail", "problem": "Support",
+        "name_status": "provided", "industry_status": "provided", "problem_status": "provided",
+        "consultation_readiness": "accepted",
+    }
+    service, _ = make_service([])
+    service._applications.database_session = lambda: fake_database_session()
+    service._applications.find_agent_availability_for_request = AsyncMock(side_effect=RuntimeError("database unavailable"))
+    try:
+        asyncio.run(service._find_consultation_slots("session", session))
+    except RuntimeError:
+        pass
+    else:
+        raise AssertionError("Schedule failure must be propagated")
+    session.data["consultation_readiness"] = "accepted"
+    try:
+        asyncio.run(service._find_consultation_slots("session", session))
+    except RuntimeError:
+        pass
+    else:
+        raise AssertionError("Slot lookup failure must be propagated")
+
+
+def test_declined_field_is_resolved_without_fabricated_value() -> None:
+    session = FakeSessionService()
+    result = call_booking_tool(session, {"name_status": "declined"})
+
+    assert result["missing_fields"] == ["industry", "problem"]
+    assert session.data["name_status"] == "declined"
+    assert session.data["name"] is None
+
+
+def test_explicit_consent_and_resolved_fields_are_required_before_showing_slots() -> None:
+    session = FakeSessionService()
+    service, _ = make_service([])
+    service._applications.database_session = lambda: fake_database_session()
+    service._applications.find_agent_availability_for_request = AsyncMock(return_value=["2030-01-02T09:00:00+03:00"])
+    result = asyncio.run(service._call_tool("accept_booking_data", {
+        "name": "Alex",
+        "industry": "Retail",
+        "problem_status": "declined",
+        "consultation_readiness": "accepted",
+    }, "session", session))
+
+    assert result["action"] == "continue_to_slot_selection"
+    slots = asyncio.run(service._find_consultation_slots("session", session))
+    assert slots == ["2030-01-02T09:00:00+03:00"]
+    assert session.shown_slots is True
+
+
+def test_contradictory_field_status_is_rejected() -> None:
+    session = FakeSessionService()
+    service, _ = make_service([])
+    try:
+        asyncio.run(service._call_tool("accept_booking_data", {"name": "Alex", "name_status": "declined"}, "session", session))
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Contradictory field status must be rejected")
+    assert session.data is None

@@ -127,6 +127,7 @@ class SessionService:
             f"booking:selected-slot:{session_id}",
             f"booking:selected-application:{session_id}",
             f"booking:agent-data:{session_id}",
+            f"booking:readiness:{session_id}",
             f"booking:completed:{session_id}",
         )
 
@@ -186,16 +187,33 @@ class SessionService:
     async def mark_slots_shown(self, session_id: str) -> None:
         await self._redis.set(f"booking:slots-shown:{session_id}", "1", ex=300)
 
+    async def save_slots_shown_if_ready(self, session_id: str, slots: list[str]) -> bool:
+        key = f"booking:agent-data:{session_id}"
+        encoded_slots = json.dumps(slots, separators=(",", ":"))
+        stored = await self._redis.eval(
+            """
+            local raw = redis.call('GET', KEYS[1])
+            if not raw then return 0 end
+            local data = cjson.decode(raw)
+            if data.consultation_readiness ~= 'accepted' then return 0 end
+            for _, field in ipairs({'name', 'industry', 'problem'}) do
+                if data[field .. '_status'] ~= 'declined' and not data[field] then return 0 end
+            end
+            redis.call('SET', KEYS[2], ARGV[1], 'EX', ARGV[2])
+            redis.call('SET', KEYS[3], '1', 'EX', ARGV[2])
+            return 1
+            """,
+            3,
+            key,
+            f"booking:agent-slots:{session_id}",
+            f"booking:slots-shown:{session_id}",
+            encoded_slots,
+            300,
+        )
+        return bool(stored)
+
     async def clear_slots_shown(self, session_id: str) -> None:
         await self._redis.delete(f"booking:slots-shown:{session_id}")
-
-    async def clear_consultation_flow(self, session_id: str) -> None:
-        await self._redis.delete(
-            f"booking:slots-shown:{session_id}",
-            f"booking:agent-slots:{session_id}",
-            f"booking:agent-data:{session_id}",
-            f"booking:completed:{session_id}",
-        )
 
     async def slots_shown(self, session_id: str) -> bool:
         return bool(await self._redis.exists(f"booking:slots-shown:{session_id}"))

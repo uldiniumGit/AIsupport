@@ -10,7 +10,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
 COPY app/prompts ./app/prompts
-COPY knowledge ./knowledge
 COPY scripts ./scripts
 COPY migrations ./migrations
 COPY tests ./tests

@@ -103,7 +103,7 @@ h1 em, h2 em { color: var(--green); font-weight: 700; }
 .chat-preview { min-height: 530px; overflow: hidden; background: #171b2a; border: 1px solid rgba(241, 240, 233, .4); border-radius: 8px; box-shadow: 0 30px 80px rgba(0, 0, 0, .38); }
 .chat-topbar { min-height: 82px; padding: 0 26px; display: flex; align-items: center; gap: 14px; border-bottom: 1px solid rgba(241, 240, 233, .18); background: #282f43; }
 .chat-avatar { width: 42px; height: 42px; font-size: 16px; }
-.chat-messages { min-height: 380px; padding: 28px 26px; display: flex; flex-direction: column; gap: 18px; background: #171b2a; }
+.chat-messages { padding: 28px 26px; display: flex; flex-direction: column; gap: 18px; background: #171b2a; }
 .message { max-width: 88%; padding: 16px 18px; border-radius: 0; font-size: 16px; line-height: 1.7; }
 .message > :not(:first-child) { margin-top: 8px; }
 .message strong { font-weight: 700; }
@@ -119,8 +119,12 @@ h1 em, h2 em { color: var(--green); font-weight: 700; }
 .chat-input { height: 50px; margin: 0 16px 15px; padding: 0 11px 0 14px; display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--line); color: #a0a89f; font-size: 14px; }
 .send-icon { display: grid; place-items: center; width: 42px; height: 42px; background: var(--pantone-orange); color: #171b2a; font-size: 22px; }
 .chat-widget { display: flex; flex-direction: column; }
-.chat-messages { flex: 1; max-height: 360px; overflow-y: auto; }
+.chat-messages { flex: 1 1 auto; min-height: 0; max-height: 360px; overflow-y: auto; }
+.chat-widget:not(:has(#chat-form[hidden])) .chat-messages { min-height: 380px; }
 .chat-form { display: flex; gap: 9px; align-items: center; margin: 0 16px 8px; padding: 6px 7px 6px 12px; border: 1px solid #59627a; background: #171b2a; }
+.chat-form-slots { pointer-events: none; }
+.chat-form-slots input { cursor: default; }
+.chat-form-slots button[hidden] { display: none; }
 .chat-form input { min-width: 0; flex: 1; border: 0; outline: 0; color: var(--pantone-light); background: transparent; font: 16px 'Inter', sans-serif; }
 .chat-form button { flex: 0 0 auto; border: 0; cursor: pointer; }
 .chat-form button:disabled { opacity: .55; cursor: wait; }
@@ -260,9 +264,10 @@ h1 em, h2 em { color: var(--green); font-weight: 700; }
 .consultation-slot-option { color: #f1f0e9; border-color: #59627a; }
 .consultation-slot-option:has(input:checked) { border-color: var(--green); background: #38431f; }
 .consultation-slot-option input { accent-color: var(--green); }
-.telegram-confirmation-link { display: inline-flex; align-items: center; justify-content: center; min-height: 43px; padding: 8px 12px; color: #f1f0e9; text-decoration: none; }
-.telegram-confirmation-link:hover, .telegram-confirmation-link:focus-visible, .telegram-confirmation-retry:hover { border-color: var(--green); background: var(--green); color: #171b2a; }
-.telegram-confirmation-link:focus-visible, .telegram-confirmation-retry:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
+.telegram-confirmation-link,
+.telegram-confirmation-link:hover,
+.telegram-confirmation-link:focus-visible { border-color: var(--green); background: var(--green); color: #171b2a; }
+.telegram-confirmation-link { padding: 8px 14px; }
 .telegram-confirmation-retry { padding-inline: 12px; }
 .site-header nav > a:hover, .site-footer a:hover { color: var(--green); }
 .integration-section .process-list li:nth-child(4) > div::before { color: var(--pantone-green); }
@@ -316,8 +321,9 @@ h1 em, h2 em { color: var(--green); font-weight: 700; }
   .use-case + .use-case { border-left: 0; border-top: 1px solid var(--line); padding: 25px 0 28px; }
   .use-case h3 { font-size: 19px; }
   .demo-section { grid-template-columns: 1fr; gap: 30px; }
+  .chat-messages { padding: 20px 16px; gap: 15px; }
   .chat-preview { min-height: 500px; }
-  .chat-messages { min-height: 320px; padding: 20px 16px; gap: 15px; }
+  .chat-widget:not(:has(#chat-form[hidden])) .chat-messages { min-height: 320px; }
   .message { max-width: 96%; font-size: 15px; }
   .capability-grid { margin-top: 37px; grid-template-columns: 1fr; }
   .capability-grid article { padding: 18px 0 0; }

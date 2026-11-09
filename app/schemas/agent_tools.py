@@ -2,7 +2,7 @@ import re
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class AgentAvailability(BaseModel):
@@ -55,8 +55,25 @@ class AgentBookingData(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=120)
     industry: str | None = Field(default=None, min_length=1, max_length=500)
     problem: str | None = Field(default=None, min_length=1, max_length=1500)
+    name_status: Literal["provided", "declined"] | None = None
+    industry_status: Literal["provided", "declined"] | None = None
+    problem_status: Literal["provided", "declined"] | None = None
+    consultation_readiness: Literal["unknown", "accepted", "deferred"] = "unknown"
     telegram_contact: str | None = Field(default=None, min_length=6, max_length=200)
     website_language: Literal["en", "ru"] | None = None
+
+    @model_validator(mode="after")
+    def validate_field_statuses(self) -> "AgentBookingData":
+        for field_name in ("name", "industry", "problem"):
+            status = getattr(self, f"{field_name}_status")
+            value = getattr(self, field_name)
+            if status == "provided" and not value:
+                raise ValueError(f"{field_name} must have a value when provided")
+            if value and status not in {None, "provided"}:
+                raise ValueError(f"{field_name} value conflicts with its status")
+            if status == "declined" and value is not None:
+                raise ValueError(f"{field_name} must not have a value when declined")
+        return self
 
     @field_validator("name", "industry", "problem")
     @classmethod
@@ -73,7 +90,7 @@ class AgentBookingData(BaseModel):
                 "industry",
                 "problem",
             )
-            if not getattr(self, key)
+            if getattr(self, f"{key}_status") != "declined" and not getattr(self, key)
         ]
 
     def to_complete_booking_data(self, slot_start: datetime) -> "AgentReservationFromData":

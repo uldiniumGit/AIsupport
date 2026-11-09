@@ -13,7 +13,9 @@ class FakeSessionService:
         self.get_history = AsyncMock(return_value=self.history)
         self.append_exchange = AsyncMock(return_value=self.history)
         self.save_booking_data = AsyncMock(return_value=True)
+        self.save_slots_shown_if_ready = AsyncMock(return_value=True)
         self.get_booking_data = AsyncMock(return_value=None)
+        self.merge_booking_data = AsyncMock(side_effect=self._merge_booking_data)
         self.telegram_contact_requested = AsyncMock(return_value=False)
         self.consultation_done = AsyncMock(return_value=False)
         self.slots_shown = AsyncMock(return_value=False)
@@ -39,6 +41,12 @@ class FakeSessionService:
         self.save_selected_slot = AsyncMock()
         self.mark_selected_slot = AsyncMock()
         self.remove_offered_slot = AsyncMock()
+
+    async def _merge_booking_data(self, _session_id, updates):
+        current = self.get_booking_data.return_value or {}
+        current.update(updates)
+        self.get_booking_data.return_value = current
+        return current
 
 
 class FakeBookingAgent:
@@ -667,8 +675,7 @@ def test_chat_stream_does_not_persist_agent_conversation_after_data_is_saved(mon
     agent = FakeBookingAgent("Thank you, I saved your request. Choose a slot.")
     session_service.get_completed_consultation_data = AsyncMock(return_value=[])
     session_service.get_booking_data = AsyncMock(return_value={"name": "Alex", "industry": "Retail", "problem": "Support"})
-    session_service.save_offered_slots = AsyncMock()
-    session_service.mark_slots_shown = AsyncMock()
+    session_service.save_slots_shown_if_ready = AsyncMock(return_value=True)
     session_service.get_selected_slot = AsyncMock(return_value=None)
     with (
         patch("app.main.rate_limiter.check", new_callable=AsyncMock),
