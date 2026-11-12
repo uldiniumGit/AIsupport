@@ -407,7 +407,6 @@ async def agent_save_telegram_contact(
             limit=settings.application_rate_limit_per_hour,
             window_seconds=3600,
         )
-        await session_service.mark_consultation_done(session_id)
     except RedisError as exc:
         raise HTTPException(status_code=503, detail="Consultation flow is temporarily unavailable") from exc
     except RateLimitExceeded as exc:
@@ -433,6 +432,11 @@ async def agent_select_consultation_slot(
         raise HTTPException(status_code=503, detail="Consultation selection is not enabled.")
     session_service = get_session_service()
     try:
+        if await session_service.slot_selection_done(session_id):
+            selected_slot = await session_service.get_selected_slot(session_id)
+            if selected_slot == data.slot_start.isoformat():
+                return {"slot_start": selected_slot, "status": "selected", "action": "request_telegram_contact"}
+            raise HTTPException(status_code=409, detail="A consultation time has already been selected.")
         if not await session_service.slots_shown(session_id):
             raise HTTPException(status_code=409, detail="Consultation slots have not been offered.")
         await rate_limiter.check(
@@ -443,7 +447,45 @@ async def agent_select_consultation_slot(
         )
         if not await session_service.is_offered_slot(session_id, data.slot_start.isoformat()):
             raise HTTPException(status_code=422, detail="Choose one of the displayed consultation slots.")
-        await session_service.save_slot_selection(session_id, data.slot_start.isoformat())
+        try:
+            slot_available = await application_service.ensure_agent_slot_available(session, data.slot_start)
+        except SQLAlchemyError as exc:
+            await session.rollback()
+            raise HTTPException(status_code=503, detail="Calendar is temporarily unavailable.") from exc
+        if not slot_available:
+            slots = await application_service.find_agent_availability_for_request(
+                session,
+                booking_reservation_service,
+                timezone_name=settings.booking_timezone,
+            )
+            await session_service.save_offered_slots(session_id, slots)
+            await session_service.mark_slots_shown(session_id)
+            raise HTTPException(
+                status_code=409,
+                detail="This consultation slot is no longer available. Updated times are available.",
+                headers={"X-Consultation-Slots": json.dumps(slots)},
+            )
+        try:
+            slot_reserved = await booking_reservation_service.is_slot_reserved(data.slot_start)
+        except RedisError as exc:
+            raise HTTPException(status_code=503, detail="Calendar is temporarily unavailable.") from exc
+        if slot_reserved:
+            slots = await application_service.find_agent_availability_for_request(
+                session,
+                booking_reservation_service,
+                timezone_name=settings.booking_timezone,
+            )
+            await session_service.save_offered_slots(session_id, slots)
+            await session_service.mark_slots_shown(session_id)
+            raise HTTPException(
+                status_code=409,
+                detail="This consultation slot is no longer available. Updated times are available.",
+                headers={"X-Consultation-Slots": json.dumps(slots)},
+            )
+        try:
+            await session_service.save_slot_selection(session_id, data.slot_start.isoformat())
+        except RedisError as exc:
+            raise HTTPException(status_code=503, detail="Could not store the selected slot.") from exc
         return {"slot_start": data.slot_start.isoformat(), "status": "selected", "action": "request_telegram_contact"}
     except HTTPException:
         raise
@@ -572,6 +614,7 @@ async def create_chat_booking(
             raise
         booking_stage = "persist_session_state"
         await booking_session.save_selected_application_id(session_id, application.id)
+        await booking_session.save_slot_selection(session_id, data.slot_start.isoformat())
         await booking_session.remove_offered_slot(session_id, data.slot_start.isoformat())
         confirmation_url = (
             booking_reservation_service.telegram_deep_link(
@@ -1029,14 +1072,21 @@ async def create_chat_session(response: Response) -> dict[str, str]:
 
 @app.get("/api/chat/csrf", tags=["chat"])
 async def refresh_chat_csrf(
+    request: Request,
     response: Response,
 ) -> dict[str, str]:
-    session_id = SessionService.new_session_id()
+    session_id = request.cookies.get(settings.session_cookie_name)
+    if not session_id or len(session_id) > 128:
+        session_id = SessionService.new_session_id()
     set_session_cookie(response, session_id)
     csrf_token = secrets.token_urlsafe(32)
     set_csrf_cookie(response, csrf_token)
+    try:
+        booking_state = await get_session_service().get_booking_ui_state(session_id)
+    except RedisError as exc:
+        raise HTTPException(status_code=503, detail="Chat session is temporarily unavailable.") from exc
     response.headers["Cache-Control"] = "no-store"
-    return {"csrf_token": csrf_token, "booking_status": ""}
+    return {"csrf_token": csrf_token, **booking_state}
 
 
 @app.post("/api/chat", response_model=ChatResponse, tags=["chat"])
@@ -1144,19 +1194,17 @@ async def stream_chat(
             window_seconds=60,
         )
         history = await session_service.get_history(session_id)
-        completed_slots = await session_service.get_completed_consultation_data(session_id)
-        if completed_slots is None:
-            openrouter, booking_agent = create_chat_service()
-            answer = await booking_agent.reply(
-                data.message,
-                history,
-                max_tokens=settings.chat_max_tokens,
-                temperature=settings.chat_temperature,
-                request_id=session_id,
-                session_service=session_service,
-            )
-        else:
-            answer = slot_selection_message(completed_slots)
+        stage = await session_service.active_booking_stage(session_id)
+        openrouter, booking_agent = create_chat_service()
+        answer = await booking_agent.reply(
+            data.message,
+            history,
+            max_tokens=settings.chat_max_tokens,
+            temperature=settings.chat_temperature,
+            request_id=session_id,
+            session_service=session_service,
+            stage=stage,
+        )
     except RateLimitExceeded as exc:
         raise HTTPException(status_code=429, detail="Слишком много сообщений. Попробуйте позже.") from exc
     except RedisError as exc:
@@ -1180,22 +1228,13 @@ async def stream_chat(
         try:
             yield "event: start\ndata: {}\n\n"
             booking_session = get_session_service()
-            ready_slots = await booking_session.get_completed_consultation_data(session_id)
-            if ready_slots is not None:
-                offered = ready_slots
-                yield f"event: action\ndata: {json.dumps({'action': 'show_consultation_slots', 'slots': offered}, ensure_ascii=False)}\n\n"
-                if offered:
-                    yield f"data: {json.dumps({'text': answer}, ensure_ascii=False)}\n\n"
-                else:
-                    yield "event: action\ndata: {\"action\": \"no_consultation_slots\"}\n\n"
-                    yield f"data: {json.dumps({'text': answer}, ensure_ascii=False)}\n\n"
-                if answer:
-                    await session_service.append_exchange(session_id, history, data.message, answer)
-                yield "event: done\ndata: {}\n\n"
-                return
-            elif await booking_session.slots_shown(session_id):
-                offered = await booking_session.get_offered_slots(session_id)
-                yield f"event: action\ndata: {json.dumps({'action': 'show_consultation_slots', 'slots': offered}, ensure_ascii=False)}\n\n"
+            ui_state = await booking_session.get_booking_ui_state(session_id)
+            if ui_state["slots_shown"] and ui_state["offered_slots"] and not ui_state["selected_slot"]:
+                yield f"event: action\ndata: {json.dumps({'action': 'show_consultation_slots', 'slots': ui_state['offered_slots']}, ensure_ascii=False)}\n\n"
+            elif ui_state["selected_slot"] and ui_state["telegram_pending"]:
+                yield f"event: action\ndata: {json.dumps({'action': 'request_telegram_contact'}, ensure_ascii=False)}\n\n"
+            if ui_state["confirmed"]:
+                yield f"event: action\ndata: {json.dumps({'action': 'booking_confirmed'}, ensure_ascii=False)}\n\n"
             yield f"data: {json.dumps({'text': answer}, ensure_ascii=False)}\n\n"
             if answer:
                 await session_service.append_exchange(session_id, history, data.message, answer)
@@ -1204,12 +1243,20 @@ async def stream_chat(
             logger.exception("Streaming chat response failed")
             yield "event: error\ndata: {\"message\":\"Чат временно недоступен. Попробуйте позже.\"}\n\n"
 
+    try:
+            booking_state_header = json.dumps(
+            await session_service.get_booking_ui_state(session_id),
+            ensure_ascii=False,
+        )
+    except RedisError as exc:
+        raise HTTPException(status_code=503, detail="Chat session is temporarily unavailable.") from exc
     response = StreamingResponse(
         event_stream(),
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache, no-transform",
             "X-Accel-Buffering": "no",
+            "X-Chat-Booking-State": booking_state_header,
         },
     )
     if request.cookies.get(settings.session_cookie_name) != session_id:
@@ -1226,19 +1273,23 @@ async def get_chat_history(
     created_session = session_id is None or len(session_id) > 128
     if created_session:
         session_id = SessionService.new_session_id()
+    if session_id is None:
+        raise HTTPException(status_code=503, detail="Chat session is unavailable.")
     try:
-        history = await get_session_service().get_history(session_id)
+        session_service = get_session_service()
+        history = await session_service.get_history(session_id)
+        booking_state = await session_service.get_booking_ui_state(session_id)
     except RedisError as exc:
         raise HTTPException(
             status_code=503,
             detail="Chat session is temporarily unavailable",
         ) from exc
-    output = JSONResponse({"history": history})
+    output = JSONResponse({"history": history, "booking": booking_state})
     if created_session:
         set_session_cookie(output, session_id)
         csrf_token = secrets.token_urlsafe(32)
         set_csrf_cookie(output, csrf_token)
-        output.body = json.dumps({"history": history}).encode("utf-8")
+        output.body = json.dumps({"history": history, "booking": booking_state}).encode("utf-8")
         output.headers["content-length"] = str(len(output.body))
     return output
 
@@ -1258,6 +1309,7 @@ async def reset_chat_session(
         try:
             session_service = get_session_service()
             await session_service.clear_consultation_flow(session_id)
+            await session_service.clear_booking_confirmation(session_id)
             await session_service.clear_consultation_done(session_id)
             await session_service.save_completed_consultation_data(session_id, [])
         except RedisError as exc:

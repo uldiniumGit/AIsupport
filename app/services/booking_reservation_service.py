@@ -388,8 +388,7 @@ class BookingReservationService:
             raise
         if reservation.get("application_id"):
             await self.finish_confirmation(token)
-            if reservation.get("session_id"):
-                await self._redis.set(f"chat:confirmed:{reservation['session_id']}", reservation["reservation_id"], ex=24 * 60 * 60)
+            await self._mark_chat_confirmed(reservation)
             client_sent = await telegram_service.send_message(telegram_chat_id, client_text)
             if not client_sent:
                 logger.warning("Client confirmation message failed after booking confirmation")
@@ -412,9 +411,17 @@ class BookingReservationService:
         if not await telegram_service.send_message(telegram_chat_id, client_text):
             logger.warning("Client consultation confirmation message failed")
         await self.finish_confirmation(token)
-        if reservation.get("session_id"):
-            await self._redis.set(f"chat:confirmed:{reservation['session_id']}", reservation["reservation_id"], ex=24 * 60 * 60)
+        await self._mark_chat_confirmed(reservation)
         return {**reservation, "application_id": application.id}
+
+    async def _mark_chat_confirmed(self, reservation: dict[str, Any]) -> None:
+        session_id = reservation.get("session_id")
+        if session_id:
+            await self._redis.set(
+                f"chat:confirmed:{session_id}",
+                reservation["reservation_id"],
+                ex=24 * 60 * 60,
+            )
 
     async def confirm_pending_application(
         self,
@@ -454,6 +461,7 @@ class BookingReservationService:
             await self.retry_confirmation(token)
             raise
         await self.finish_confirmation(token)
+        await self._mark_chat_confirmed(reservation)
         client_sent = await telegram_service.send_message(
             reservation["telegram_chat_id"],
             "Ваша консультация RADO AI подтверждена.",

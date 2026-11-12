@@ -32,6 +32,9 @@ class FakeSessionService:
     async def slots_shown(self, _session_id: str) -> bool:
         return self.shown_slots
 
+    async def active_booking_stage(self, _session_id: str) -> int:
+        return 2 if self.shown_slots else 1
+
     async def clear_slots_shown(self, _session_id: str) -> None:
         self.shown_slots = False
 
@@ -87,11 +90,14 @@ def fake_database_session():
 def make_service(responses: list[dict]):
     openrouter = SimpleNamespace(
         create_chat_completion_with_tools=AsyncMock(side_effect=responses),
+        create_chat_completion=AsyncMock(return_value="Post-booking answer"),
     )
     applications = SimpleNamespace()
     bookings = SimpleNamespace()
     settings = SimpleNamespace(
         system_prompt_path=SimpleNamespace(read_text=lambda **_: "BOOKING PROMPT"),
+        post_slots_prompt_path=SimpleNamespace(read_text=lambda **_: "AFTER SLOTS PROMPT"),
+        confirmed_prompt_path=SimpleNamespace(read_text=lambda **_: "CONFIRMED PROMPT"),
         agent_tools_enabled=True,
         booking_enabled=True,
         agent_review_mode=False,
@@ -126,6 +132,35 @@ def test_agent_sends_system_prompt_and_tool_definitions_to_openrouter() -> None:
     assert [item["function"]["name"] for item in call.args[1]] == [
         "accept_booking_data",
     ]
+
+
+def test_agent_uses_normal_completion_without_tools_after_calendar() -> None:
+    service, openrouter = make_service([])
+    session = FakeSessionService()
+    answer = asyncio.run(service.reply(
+        "What does RADO AI do?", [], max_tokens=300, temperature=0,
+        request_id="after-slots", session_service=session, stage=2,
+    ))
+
+    assert answer == "Post-booking answer"
+    assert openrouter.create_chat_completion.await_args.args[0][0] == {
+        "role": "system", "content": "AFTER SLOTS PROMPT",
+    }
+    openrouter.create_chat_completion_with_tools.assert_not_awaited()
+
+
+def test_agent_uses_confirmation_prompt_without_tools_after_confirmation() -> None:
+    service, openrouter = make_service([])
+    answer = asyncio.run(service.reply(
+        "Can the appointment time change?", [], max_tokens=300, temperature=0,
+        request_id="confirmed", session_service=FakeSessionService(), stage=3,
+    ))
+
+    assert answer == "Post-booking answer"
+    assert openrouter.create_chat_completion.await_args.args[0][0] == {
+        "role": "system", "content": "CONFIRMED PROMPT",
+    }
+    openrouter.create_chat_completion_with_tools.assert_not_awaited()
 
 
 def test_agent_no_longer_exposes_a_tool_that_requests_telegram_form() -> None:

@@ -1,3 +1,4 @@
+import asyncio
 from unittest.mock import AsyncMock, patch
 
 from fastapi.testclient import TestClient
@@ -33,6 +34,15 @@ class FakeSessionService:
         self.save_offered_slots = AsyncMock()
         self.mark_slots_shown = AsyncMock()
         self.get_completed_consultation_data = AsyncMock(return_value=None)
+        self.booking_confirmed = AsyncMock(return_value=False)
+        self.slot_selection_done = AsyncMock(return_value=False)
+        self.get_booking_ui_state = AsyncMock(return_value={
+            "slots_shown": False,
+            "offered_slots": [],
+            "selected_slot": None,
+            "telegram_pending": False,
+            "confirmed": False,
+        })
         self.save_completed_consultation_data = AsyncMock()
         self.clear_completed_consultation_data = AsyncMock()
         self.get_selected_slot = AsyncMock(return_value="2030-01-02T09:00:00+03:00")
@@ -478,7 +488,16 @@ def test_reset_chat_deletes_redis_history_and_rotates_csrf_cookie() -> None:
     assert response.status_code == 200
     assert response.json() == {"status": "reset"}
     delete_session.assert_any_await("chat:session:active-session", "booking:agent-data:active-session")
-    delete_session.assert_any_await("booking:slots-shown:active-session", "booking:agent-slots:active-session", "booking:agent-data:active-session", "booking:completed:active-session")
+    delete_session.assert_any_await(
+        "booking:slots-shown:active-session",
+        "booking:agent-slots:active-session",
+        "booking:selected-slot:active-session",
+        "booking:selected-application:active-session",
+        "booking:agent-data:active-session",
+        "booking:readiness:active-session",
+        "booking:completed:active-session",
+        "booking:consultation-done:active-session",
+    )
     delete_session.assert_any_await("booking:consultation-done:active-session")
     cookies = response.headers.get_list("set-cookie")
     assert any("Max-Age=0" in cookie and "ai_support_session=" in cookie for cookie in cookies)
@@ -556,7 +575,7 @@ def test_chat_csrf_refresh_returns_token_matching_cookie() -> None:
     assert response.cookies.get("ai_support_csrf") == token
     assert response.headers["cache-control"] == "no-store"
     assert initial.status_code == 200
-    assert client.cookies.get("ai_support_session") != initial_session
+    assert client.cookies.get("ai_support_session") == initial_session
 
 
 def test_csrf_refresh_token_is_accepted_by_chat_stream(monkeypatch) -> None:
@@ -637,6 +656,14 @@ def test_chat_stream_handles_completed_dialog_with_slots_and_no_persistence(monk
     session_service = FakeSessionService()
     session_service.slots_shown = AsyncMock(return_value=True)
     session_service.get_offered_slots = AsyncMock(return_value=["2030-01-02T09:00:00+03:00"])
+    session_service.get_booking_ui_state = AsyncMock(return_value={
+        "slots_shown": True,
+        "offered_slots": ["2030-01-02T09:00:00+03:00"],
+        "selected_slot": "2030-01-02T09:00:00+03:00",
+        "telegram_pending": False,
+        "confirmed": False,
+    })
+    session_service.get_completed_consultation_data = AsyncMock(return_value=None)
     openrouter = FakeOpenRouter()
     agent = FakeBookingAgent("Your details are collected. Choose a slot.")
     with (
@@ -659,6 +686,8 @@ def test_chat_stream_handles_completed_dialog_with_slots_and_no_persistence(monk
     assert '"action": "show_consultation_slots"' in response.text
     assert "2030-01-02T09:00:00+03:00" in response.text
     assert "event: done" in response.text
+    assert agent.reply.await_args.kwargs["stage"] == 2
+    assert session_service.append_exchange.await_count == 1
     create_application.assert_not_awaited()
     send_telegram.assert_not_awaited()
 
@@ -857,6 +886,32 @@ def test_chat_booking_logs_safe_database_error_metadata(monkeypatch, caplog) -> 
     assert "sensitive database details" not in caplog.text
 
 
+def test_telegram_contact_submission_does_not_mark_consultation_confirmed(monkeypatch) -> None:
+    from app.main import settings
+
+    monkeypatch.setattr(settings, "agent_tools_enabled", True)
+    session_service = FakeSessionService()
+    session_service.slot_selection_done = AsyncMock(return_value=True)
+    with (
+        patch("app.main.validate_csrf"),
+        patch("app.main.get_session_service", return_value=session_service),
+        patch("app.main.rate_limiter.check", new_callable=AsyncMock),
+    ):
+        with TestClient(app) as client:
+            client.get("/")
+            response = client.post(
+                "/api/agent/consultations/telegram-contact",
+                json={"telegram_contact": "@client_user"},
+                headers={"X-CSRF-Token": client.cookies.get("ai_support_csrf")},
+                cookies={"ai_support_session": "session-id"},
+            )
+
+    assert response.status_code == 200
+    assert response.json()["telegram_contact"] == "@client_user"
+    session_service.mark_consultation_done.assert_not_awaited()
+    session_service.consultation_done.assert_not_awaited()
+
+
 def test_chat_booking_returns_success_when_telegram_link_is_not_configured(monkeypatch) -> None:
     from app.main import settings
 
@@ -905,6 +960,13 @@ def test_chat_dialog_streams_slots_then_telegram_ui_action_without_side_effects(
     session_service.consultation_done = AsyncMock(return_value=False)
     session_service.slots_shown = AsyncMock(return_value=True)
     session_service.get_offered_slots = AsyncMock(return_value=["2030-01-02T09:00:00+03:00"])
+    session_service.get_booking_ui_state = AsyncMock(return_value={
+        "slots_shown": True,
+        "offered_slots": ["2030-01-02T09:00:00+03:00"],
+        "selected_slot": None,
+        "telegram_pending": False,
+        "confirmed": False,
+    })
     openrouter = FakeOpenRouter()
     agent = FakeBookingAgent("The business details are collected.")
     with (
@@ -929,3 +991,60 @@ def test_chat_dialog_streams_slots_then_telegram_ui_action_without_side_effects(
     agent.reply.assert_awaited_once()
     create_application.assert_not_awaited()
     send_telegram.assert_not_awaited()
+
+
+def test_chat_stream_routes_selected_pending_and_confirmed_stages(monkeypatch) -> None:
+    from app.main import settings
+
+    monkeypatch.setattr(settings, "prompt_only_chat_enabled", True)
+    monkeypatch.setattr(settings, "agent_tools_enabled", True)
+    cases = [
+        ({"slots_shown": True, "offered_slots": [], "selected_slot": None, "telegram_pending": False, "confirmed": False}, 2),
+        ({"slots_shown": True, "offered_slots": [], "selected_slot": "2030-01-02T09:00:00+03:00", "telegram_pending": True, "confirmed": False}, 2),
+        ({"slots_shown": False, "offered_slots": [], "selected_slot": None, "telegram_pending": False, "confirmed": True}, 3),
+    ]
+    for state, expected_stage in cases:
+        session_service = FakeSessionService()
+        session_service.get_booking_ui_state = AsyncMock(return_value=state)
+        session_service.slots_shown = AsyncMock(return_value=state["slots_shown"])
+        session_service.slot_selection_done = AsyncMock(return_value=bool(state["selected_slot"]))
+        session_service.booking_confirmed = AsyncMock(return_value=state["confirmed"])
+        agent = FakeBookingAgent("Continued answer")
+        with (
+            patch("app.main.rate_limiter.check", new_callable=AsyncMock),
+            patch("app.main.get_session_service", return_value=session_service),
+            patch("app.main.create_chat_service", return_value=(FakeOpenRouter(), agent)),
+            TestClient(app) as client,
+        ):
+            client.get("/")
+            response = client.post(
+                "/api/chat/stream",
+                json={"message": "What happens now?"},
+                headers={"X-CSRF-Token": client.cookies.get("ai_support_csrf")},
+            )
+        assert response.status_code == 200
+        assert '"text": "Continued answer"' in response.text
+        assert agent.reply.await_args.kwargs["stage"] == expected_stage
+        session_service.append_exchange.assert_awaited_once()
+
+
+def test_chat_csrf_refresh_restores_server_booking_state() -> None:
+    session_service = FakeSessionService()
+    session_service.get_booking_ui_state = AsyncMock(return_value={
+        "slots_shown": True,
+        "offered_slots": ["2030-01-02T09:00:00+03:00"],
+        "selected_slot": None,
+        "telegram_pending": False,
+        "confirmed": False,
+    })
+    with (
+        patch("app.main.get_session_service", return_value=session_service),
+        TestClient(app) as client,
+    ):
+        client.get("/")
+        response = client.get("/api/chat/csrf")
+
+    assert response.status_code == 200
+    assert response.json()["slots_shown"] is True
+    assert response.json()["offered_slots"] == ["2030-01-02T09:00:00+03:00"]
+    session_service.get_booking_ui_state.assert_awaited_once()

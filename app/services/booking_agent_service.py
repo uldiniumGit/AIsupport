@@ -32,15 +32,36 @@ class BookingAgentService:
         temperature: float,
         request_id: str,
         session_service,
+        stage: int = 1,
     ) -> str:
-        system_prompt = self._settings.system_prompt_path.read_text(encoding="utf-8")
+        prompt_path = {
+            1: self._settings.system_prompt_path,
+            2: self._settings.post_slots_prompt_path,
+            3: self._settings.confirmed_prompt_path,
+        }.get(stage)
+        if prompt_path is None:
+            raise ValueError("Unknown booking conversation stage")
+        system_prompt = prompt_path.read_text(encoding="utf-8")
         messages: list[dict[str, Any]] = [
             {"role": "system", "content": system_prompt},
             *history,
             {"role": "user", "content": message},
         ]
-        if not (self._settings.prompt_only_chat_enabled and self._settings.agent_tools_enabled):
+        if stage == 1 and not (
+            self._settings.prompt_only_chat_enabled and self._settings.agent_tools_enabled
+        ):
             raise ValueError("Booking chat is disabled")
+        if stage != 1:
+            content = await self._openrouter.create_chat_completion(
+                messages,
+                max_tokens=max_tokens,
+                temperature=temperature,
+            )
+            if not isinstance(content, str) or not content.strip():
+                raise ValueError("Booking agent returned no response")
+            return content.strip()
+        if await session_service.active_booking_stage(request_id) != 1:
+            raise ValueError("Booking state advanced before the agent tool request")
         saved = await session_service.get_booking_data(request_id)
         if (
             saved

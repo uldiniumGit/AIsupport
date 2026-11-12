@@ -1,5 +1,7 @@
+import hashlib
 import json
 import secrets
+from datetime import datetime, timezone
 from typing import Any
 
 from redis.asyncio import Redis
@@ -109,13 +111,66 @@ class SessionService:
         return bool(stored)
 
     async def save_slot_selection(self, session_id: str, slot_start: str) -> None:
-        await self._redis.set(f"booking:selected-slot:{session_id}", slot_start, ex=86400)
+        await self._redis.set(f"booking:selected-slot:{session_id}", slot_start, ex=self._ttl_seconds)
 
     async def mark_consultation_done(self, session_id: str) -> None:
-        await self._redis.set(f"booking:consultation-done:{session_id}", "1", ex=86400)
+        await self._redis.set(f"booking:consultation-done:{session_id}", "1", ex=self._ttl_seconds)
 
     async def consultation_done(self, session_id: str) -> bool:
         return bool(await self._redis.exists(f"booking:consultation-done:{session_id}"))
+
+    async def booking_confirmed(self, session_id: str) -> bool:
+        return bool(await self._redis.exists(f"chat:confirmed:{session_id}"))
+
+    async def get_booking_ui_state(self, session_id: str) -> dict[str, Any]:
+        slots_shown, offered_slots, selected_slot, confirmed = await self._redis.mget(
+            f"booking:slots-shown:{session_id}",
+            f"booking:agent-slots:{session_id}",
+            f"booking:selected-slot:{session_id}",
+            f"chat:confirmed:{session_id}",
+        )
+        try:
+            offered = json.loads(offered_slots) if offered_slots else []
+        except (TypeError, json.JSONDecodeError):
+            offered = []
+        if not isinstance(offered, list) or not all(isinstance(slot, str) for slot in offered):
+            offered = []
+        if not confirmed and selected_slot and selected_slot != "selected":
+            reservation = await self._redis.get(f"booking:slot:{self._slot_key_from_selected(selected_slot)}")
+            if reservation:
+                raw_reservation = await self._redis.get(f"booking:reservation:{reservation}")
+                if raw_reservation:
+                    try:
+                        data = json.loads(raw_reservation)
+                        if (
+                            data.get("status") == "confirmed"
+                            and data.get("session_id") == session_id
+                        ):
+                            confirmed = "1"
+                    except (TypeError, json.JSONDecodeError):
+                        pass
+        slots_are_shown = bool(slots_shown) or bool(offered)
+        confirmed_state = bool(confirmed)
+        return {
+            "slots_shown": slots_are_shown and not bool(selected_slot),
+            "offered_slots": offered if slots_are_shown and not selected_slot else [],
+            "selected_slot": selected_slot if selected_slot not in {None, "selected"} else None,
+            "telegram_pending": bool(selected_slot and selected_slot != "selected") and not confirmed_state,
+            "confirmed": confirmed_state,
+        }
+
+    async def active_booking_stage(self, session_id: str) -> int:
+        state = await self.get_booking_ui_state(session_id)
+        if state["confirmed"]:
+            return 3
+        if state["slots_shown"] or state["selected_slot"]:
+            return 2
+        return 1
+
+    @staticmethod
+    def _slot_key_from_selected(slot_start: str) -> str:
+        canonical = datetime.fromisoformat(slot_start).astimezone(timezone.utc).isoformat(timespec="seconds")
+        return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
     async def clear_consultation_done(self, session_id: str) -> None:
         await self._redis.delete(f"booking:consultation-done:{session_id}")
@@ -129,10 +184,14 @@ class SessionService:
             f"booking:agent-data:{session_id}",
             f"booking:readiness:{session_id}",
             f"booking:completed:{session_id}",
+            f"booking:consultation-done:{session_id}",
         )
 
+    async def clear_booking_confirmation(self, session_id: str) -> None:
+        await self._redis.delete(f"chat:confirmed:{session_id}")
+
     async def save_completed_consultation_data(self, session_id: str, slots: list[str]) -> None:
-        await self._redis.set(f"booking:completed:{session_id}", json.dumps(slots), ex=300)
+        await self._redis.set(f"booking:completed:{session_id}", json.dumps(slots), ex=self._ttl_seconds)
 
     async def get_completed_consultation_data(self, session_id: str) -> list[str] | None:
         raw = await self._redis.get(f"booking:completed:{session_id}")
@@ -185,7 +244,7 @@ class SessionService:
         await self._redis.delete(f"booking:agent-data:{session_id}")
 
     async def mark_slots_shown(self, session_id: str) -> None:
-        await self._redis.set(f"booking:slots-shown:{session_id}", "1", ex=300)
+        await self._redis.set(f"booking:slots-shown:{session_id}", "1", ex=self._ttl_seconds)
 
     async def save_slots_shown_if_ready(self, session_id: str, slots: list[str]) -> bool:
         key = f"booking:agent-data:{session_id}"
@@ -208,7 +267,7 @@ class SessionService:
             f"booking:agent-slots:{session_id}",
             f"booking:slots-shown:{session_id}",
             encoded_slots,
-            300,
+            self._ttl_seconds,
         )
         return bool(stored)
 
@@ -222,7 +281,7 @@ class SessionService:
         await self._redis.set(
             f"booking:agent-slots:{session_id}",
             json.dumps(slots, separators=(",", ":")),
-            ex=300,
+            ex=self._ttl_seconds,
         )
 
     async def is_offered_slot(self, session_id: str, slot_start: str) -> bool:
@@ -233,7 +292,7 @@ class SessionService:
         slots = await self.get_offered_slots(session_id)
         if slot_start in slots:
             slots.remove(slot_start)
-            await self._redis.set(key, json.dumps(slots, separators=(",", ":")), ex=300)
+            await self._redis.set(key, json.dumps(slots, separators=(",", ":")), ex=self._ttl_seconds)
 
     async def get_offered_slots(self, session_id: str) -> list[str]:
         raw = await self._redis.get(f"booking:agent-slots:{session_id}")
@@ -246,16 +305,16 @@ class SessionService:
         return slots if isinstance(slots, list) and all(isinstance(slot, str) for slot in slots) else []
 
     async def save_selected_slot(self, session_id: str, slot_start: str) -> None:
-        await self._redis.set(f"booking:selected-slot:{session_id}", slot_start, ex=86400)
+        await self._redis.set(f"booking:selected-slot:{session_id}", slot_start, ex=self._ttl_seconds)
 
     async def get_selected_slot(self, session_id: str) -> str | None:
         return await self._redis.get(f"booking:selected-slot:{session_id}")
 
     async def save_selected_application_id(self, session_id: str, application_id: int) -> None:
-        await self._redis.set(f"booking:selected-application:{session_id}", str(application_id), ex=86400)
+        await self._redis.set(f"booking:selected-application:{session_id}", str(application_id), ex=self._ttl_seconds)
 
     async def mark_selected_slot(self, session_id: str) -> None:
-        await self._redis.set(f"booking:selected-slot:{session_id}", "selected", ex=86400)
+        await self._redis.set(f"booking:selected-slot:{session_id}", "selected", ex=self._ttl_seconds)
 
     async def get_selected_application_id(self, session_id: str) -> int | None:
         raw = await self._redis.get(f"booking:selected-application:{session_id}")

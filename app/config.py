@@ -61,6 +61,14 @@ class Settings(BaseSettings):
     def system_prompt_path(self) -> Path:
         return Path(__file__).resolve().parent / "prompts" / "consultant_system.md"
 
+    @property
+    def post_slots_prompt_path(self) -> Path:
+        return Path(__file__).resolve().parent / "prompts" / "consultant_after_slots.md"
+
+    @property
+    def confirmed_prompt_path(self) -> Path:
+        return Path(__file__).resolve().parent / "prompts" / "consultant_confirmed.md"
+
     @field_validator("session_cookie_secure", mode="before")
     @classmethod
     def blank_cookie_setting_uses_default(cls, value: object) -> object:
