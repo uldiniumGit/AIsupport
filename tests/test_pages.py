@@ -160,8 +160,13 @@ def test_chat_frontend_renders_slots_and_posts_booking_details() -> None:
     assert 'link.className = "telegram-confirmation-link"' in script
     link_function = script.split("function appendTelegramConfirmationLink", 1)[1].split("function appendTelegramPromptButton", 1)[0]
     assert "chatMessages.append(message);" in link_function
+    assert "chatMessages.insertBefore(message, contactForm" not in link_function
     css = (Path(__file__).resolve().parents[1] / "app" / "static" / "css" / "site.css").read_text(encoding="utf-8")
-    assert '.telegram-confirmation-link { display: inline-flex; align-items: center; min-height: 42px; padding: 8px 14px; border: 0; border-radius: 3px; background: var(--green); color: #171b2a; font: 600 14px Inter, "Segoe UI", Arial, sans-serif; text-decoration: none; cursor: pointer; }' in css
+    assert ".telegram-confirmation-link," in css
+    confirmation_styles = css.split(".telegram-confirmation-link,", 1)[1].split(".telegram-confirmation-retry", 1)[0]
+    assert "text-decoration: none" in confirmation_styles
+    assert "color: #171b2a" in confirmation_styles
+    assert "background: var(--green)" in confirmation_styles
 
 
 def test_chat_keeps_initial_welcome_message_on_reload() -> None:
@@ -188,7 +193,7 @@ def test_chat_frontend_keeps_main_form_hidden_when_no_consultation_slots_exist()
     slots_branch = script.split("function appendConsultationSlots(slots) {", 1)[1].split("function ensureChatSession", 1)[0]
     assert "chatForm.hidden = false" in slots_branch
     assert 'chatForm.style.display = "flex"' in slots_branch
-    assert 'chatForm.classList.remove("chat-form-slots")' in slots_branch
+    assert "chatForm.classList.remove(\"chat-form-slots\")" in slots_branch
     assert 'chatInput.placeholder = ""' in slots_branch
     assert 'chatForm.querySelector("button[type=\'submit\']")?.removeAttribute("hidden")' in slots_branch
     css = (Path(__file__).resolve().parents[1] / "app" / "static" / "css" / "site.css").read_text(encoding="utf-8")

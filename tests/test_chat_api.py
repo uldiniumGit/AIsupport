@@ -1040,6 +1040,7 @@ def test_chat_stream_routes_selected_pending_and_confirmed_stages(monkeypatch) -
     for state, expected_stage in cases:
         session_service = FakeSessionService()
         session_service.get_booking_ui_state = AsyncMock(return_value=state)
+        session_service.active_booking_stage = AsyncMock(return_value=expected_stage)
         session_service.slots_shown = AsyncMock(return_value=state["slots_shown"])
         session_service.slot_selection_done = AsyncMock(return_value=bool(state["selected_slot"]))
         session_service.booking_confirmed = AsyncMock(return_value=state["confirmed"])
@@ -1059,6 +1060,8 @@ def test_chat_stream_routes_selected_pending_and_confirmed_stages(monkeypatch) -
         assert response.status_code == 200
         assert '"text": "Continued answer"' in response.text
         assert agent.reply.await_args.kwargs["stage"] == expected_stage
+        if state["confirmed"]:
+            assert response.text.index('"action": "booking_confirmed"') < response.text.index('"text": "Continued answer"')
         session_service.append_exchange.assert_awaited_once()
 
 

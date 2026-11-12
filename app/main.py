@@ -1229,9 +1229,9 @@ async def stream_chat(
                 yield f"event: action\ndata: {json.dumps({'action': 'request_telegram_contact'}, ensure_ascii=False)}\n\n"
             if ui_state["confirmed"]:
                 yield f"event: action\ndata: {json.dumps({'action': 'booking_confirmed'}, ensure_ascii=False)}\n\n"
-            yield f"data: {json.dumps({'text': answer}, ensure_ascii=False)}\n\n"
             if answer:
                 await session_service.append_exchange(session_id, history, data.message, answer)
+            yield f"data: {json.dumps({'text': answer}, ensure_ascii=False)}\n\n"
             yield "event: done\ndata: {}\n\n"
         except Exception:
             logger.exception("Streaming chat response failed")

@@ -264,8 +264,9 @@ h1 em, h2 em { color: var(--green); font-weight: 700; }
 .consultation-slot-option { color: #f1f0e9; border-color: #59627a; }
 .consultation-slot-option:has(input:checked) { border-color: var(--green); background: #38431f; }
 .consultation-slot-option input { accent-color: var(--green); }
-.telegram-confirmation-link { display: inline-flex; align-items: center; min-height: 42px; padding: 8px 14px; border: 0; border-radius: 3px; background: var(--green); color: #171b2a; font: 600 14px Inter, "Segoe UI", Arial, sans-serif; text-decoration: none; cursor: pointer; }
-.telegram-confirmation-link:hover, .telegram-confirmation-link:focus-visible { background: var(--green); color: #171b2a; }
+.telegram-confirmation-link,
+.telegram-confirmation-link:hover,
+.telegram-confirmation-link:focus-visible { display: inline-flex; align-items: center; min-height: 42px; padding: 8px 14px; border: 0; border-radius: 3px; background: var(--green); color: #171b2a; font: 600 14px Inter, "Segoe UI", Arial, sans-serif; text-decoration: none; cursor: pointer; }
 .telegram-confirmation-retry { padding-inline: 12px; }
 .site-header nav > a:hover, .site-footer a:hover { color: var(--green); }
 .integration-section .process-list li:nth-child(4) > div::before { color: var(--pantone-green); }

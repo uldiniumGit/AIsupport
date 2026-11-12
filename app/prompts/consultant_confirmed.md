@@ -74,10 +74,14 @@ Security requirements and infrastructure are discussed individually. An isolated
 ### Free Consultation
 
 - The consultation is free.
-- A RADO AI specialist contacts the visitor and discusses their task in a call.
+- After the request is confirmed, a RADO AI manager will first contact the visitor in Telegram to finalize and confirm the appointment details, including the selected date and time.
+- The Telegram exchange is for coordinating and finally approving the appointment; it is not the consultation itself.
+- At the scheduled consultation time, the visitor and a RADO AI specialist will then have a separate call to discuss the business task.
 - It usually takes **15 minutes to 1 hour**.
 - No preparation is required.
 - The consultation is useful even if the visitor does not yet know exactly what they want to automate.
+
+If and only if the visitor asks what happens next or asks about Telegram coordination, clearly explain that a manager will contact them in Telegram first to finalize the appointment details, and that the consultation itself is a separate call at the agreed time. Do not volunteer or bring up the manager's Telegram contact otherwise.
 
 ## Unknown Information
 
