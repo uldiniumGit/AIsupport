@@ -459,8 +459,18 @@ async function restoreConversation() {
   if (data.booking) restoreBookingUi(data.booking);
 }
 
+async function restoreBookingState() {
+  const response = await fetch("/api/chat/history", { credentials: "same-origin", cache: "no-store" });
+  if (!response.ok) return;
+  const data = await response.json();
+  if (data.booking) restoreBookingUi(data.booking);
+}
+
 chatInitialization = chatInitialization.then(async (token) => {
-  if (token) await restoreConversation();
+  if (token) {
+    await restoreConversation();
+    await restoreBookingState();
+  }
   return token;
 }).catch((error) => {
   chatFeedback.textContent = error.message || localizedChatCopy().session;
@@ -470,7 +480,10 @@ chatInitialization = chatInitialization.then(async (token) => {
 window.addEventListener("pageshow", (event) => {
     if (event.persisted) {
       chatInitialization = ensureChatSession().then(async (token) => {
-        if (token) await restoreConversation();
+        if (token) {
+          await restoreConversation();
+          await restoreBookingState();
+        }
         return token;
       }).catch((error) => {
       chatFeedback.textContent = error.message || localizedChatCopy().session;

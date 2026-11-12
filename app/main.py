@@ -1081,12 +1081,8 @@ async def refresh_chat_csrf(
     set_session_cookie(response, session_id)
     csrf_token = secrets.token_urlsafe(32)
     set_csrf_cookie(response, csrf_token)
-    try:
-        booking_state = await get_session_service().get_booking_ui_state(session_id)
-    except RedisError as exc:
-        raise HTTPException(status_code=503, detail="Chat session is temporarily unavailable.") from exc
     response.headers["Cache-Control"] = "no-store"
-    return {"csrf_token": csrf_token, **booking_state}
+    return {"csrf_token": csrf_token}
 
 
 @app.post("/api/chat", response_model=ChatResponse, tags=["chat"])

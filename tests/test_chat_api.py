@@ -1045,6 +1045,5 @@ def test_chat_csrf_refresh_restores_server_booking_state() -> None:
         response = client.get("/api/chat/csrf")
 
     assert response.status_code == 200
-    assert response.json()["slots_shown"] is True
-    assert response.json()["offered_slots"] == ["2030-01-02T09:00:00+03:00"]
-    session_service.get_booking_ui_state.assert_awaited_once()
+    assert response.json() == {"csrf_token": response.json()["csrf_token"]}
+    session_service.get_booking_ui_state.assert_not_awaited()
