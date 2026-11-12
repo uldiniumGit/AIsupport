@@ -125,8 +125,9 @@ function appendMessage(className, content, label = "") {
   return message;
 }
 
-function appendTelegramContactForm() {
-  if (chatMessages.querySelector(".telegram-contact-form:not([data-completed='true'])")) return;
+function appendTelegramContactForm({ scroll = true } = {}) {
+  const existingForm = chatMessages.querySelector(".telegram-contact-form");
+  if (existingForm) return existingForm;
   const message = document.createElement("div");
   message.className = "message message-bot telegram-contact-form";
   const form = document.createElement("form");
@@ -176,24 +177,8 @@ function appendTelegramContactForm() {
       if (!confirmationUrl || !/^https:\/\/t\.me\//.test(confirmationUrl)) {
         throw new Error(localizedChatCopy().error);
       }
-      if (chatMessages.querySelector(".telegram-confirmation-message")) {
-        message.dataset.completed = "true";
-        return;
-      }
       feedback.textContent = localizedChatCopy().telegramSaved;
-      appendMessage("message-bot", localizedChatCopy().telegramSaved, "RADO AI");
-      if (confirmationUrl) {
-        const confirmationMessage = document.createElement("div");
-        confirmationMessage.className = "message message-bot telegram-confirmation-message";
-        const confirmationLink = document.createElement("a");
-        confirmationLink.href = confirmationUrl;
-        confirmationLink.target = "_blank";
-        confirmationLink.rel = "noopener noreferrer";
-        confirmationLink.textContent = localizedChatCopy().openTelegram;
-        confirmationMessage.append(confirmationLink);
-        chatMessages.append(confirmationMessage);
-        chatMessages.scrollTop = chatMessages.scrollHeight;
-      }
+      appendTelegramConfirmationLink(confirmationUrl);
       input.disabled = true;
       button.remove();
       message.dataset.completed = "true";
@@ -201,7 +186,6 @@ function appendTelegramContactForm() {
       chatForm.hidden = false;
       chatForm.style.display = "flex";
       chatForm.classList.remove("chat-form-slots");
-      chatForm.querySelector("button[type='submit']")?.removeAttribute("hidden");
       selectedSlot = null;
     } catch (error) {
       feedback.textContent = error.message || localizedChatCopy().telegramInvalid;
@@ -211,7 +195,30 @@ function appendTelegramContactForm() {
   form.append(label, input, button, feedback);
   message.append(form);
   chatMessages.append(message);
-  chatMessages.scrollTop = chatMessages.scrollHeight;
+  if (scroll) chatMessages.scrollTop = chatMessages.scrollHeight;
+  return message;
+}
+
+function appendTelegramConfirmationLink(confirmationUrl) {
+  const scrollTop = chatMessages.scrollTop;
+  let message = chatMessages.querySelector(".telegram-confirmation-message");
+  if (!message) {
+    message = document.createElement("div");
+    message.className = "message message-bot telegram-confirmation-message";
+    const link = document.createElement("a");
+    link.href = confirmationUrl;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = localizedChatCopy().openTelegram;
+    message.append(link);
+    const contactForm = chatMessages.querySelector(".telegram-contact-form");
+    chatMessages.insertBefore(message, contactForm?.nextSibling || null);
+    chatMessages.scrollTop = scrollTop;
+  } else {
+    const link = message.querySelector("a");
+    if (link) link.href = confirmationUrl;
+  }
+  return message;
 }
 
 function appendTelegramPromptButton() {
@@ -233,34 +240,54 @@ function appendTelegramPromptButton() {
 }
 
 function appendConsultationSlots(slots) {
-  if (chatMessages.querySelector(".consultation-slots-message")) return;
+  const existingMessage = chatMessages.querySelector(".consultation-slots-message");
+  if (existingMessage) {
+    if (existingMessage.dataset.slotsKey === JSON.stringify(slots)) {
+      return existingMessage;
+    }
+    const updatedCalendar = appendConsultationSlots(slots);
+    const heading = updatedCalendar.querySelector("strong");
+    const expiredNotice = existingMessage.querySelector(".consultation-slot-expired-notice");
+    const days = updatedCalendar.querySelector(".consultation-slot-days");
+    const feedback = updatedCalendar.querySelector(".telegram-contact-feedback");
+    const button = updatedCalendar.querySelector("button.telegram-contact-submit");
+    existingMessage.replaceChildren(
+      ...(heading ? [heading] : []),
+      ...(expiredNotice ? [expiredNotice] : []),
+      ...(days ? [days] : []),
+      ...(feedback ? [feedback] : []),
+      ...(button ? [button] : []),
+    );
+    existingMessage.dataset.slotsKey = JSON.stringify(slots);
+    updatedCalendar.remove();
+    return existingMessage;
+  }
   const message = document.createElement("div");
   message.className = "message message-bot consultation-slots-message";
+  message.dataset.slotsKey = JSON.stringify(slots);
   chatForm.dataset.bookingSlotsShown = "true";
   chatInput.disabled = false;
   chatForm.classList.remove("chat-form-slots");
-  chatForm.querySelector("button[type='submit']")?.setAttribute("disabled", "");
   chatInput.value = "";
   chatInput.placeholder = "";
   chatForm.hidden = false;
   chatForm.style.display = "flex";
   chatForm.classList.remove("chat-form-slots");
-  chatForm.querySelector("button[type='submit']")?.setAttribute("hidden", "");
   const heading = document.createElement("strong");
   heading.textContent = localizedChatCopy().slotsTitle;
   message.append(heading);
   if (!Array.isArray(slots) || slots.length === 0) {
     const empty = document.createElement("p");
     empty.textContent = localizedChatCopy().slotsEmpty;
-      message.append(empty);
-      chatMessages.append(message);
-      chatInput.disabled = false;
-      chatInput.placeholder = chatInput.dataset[`placeholder${document.documentElement.lang === "ru" ? "Ru" : "En"}`] || "";
-      chatForm.classList.remove("chat-form-slots");
-      chatForm.querySelector("button[type='submit']")?.removeAttribute("hidden");
-      chatForm.querySelector("button[type='submit']")?.removeAttribute("disabled");
-      chatForm.dataset.bookingSlotsShown = "false";
-      return;
+    message.append(empty);
+    chatMessages.append(message);
+    chatInput.disabled = false;
+    chatInput.placeholder = chatInput.dataset[`placeholder${document.documentElement.lang === "ru" ? "Ru" : "En"}`] || "";
+    chatForm.classList.remove("chat-form-slots");
+    chatForm.querySelector("button[type='submit']")?.removeAttribute("hidden");
+    chatForm.querySelector("button[type='submit']")?.removeAttribute("disabled");
+    chatForm.dataset.bookingSlotsShown = "false";
+    return message;
   }
   const grouped = new Map();
   for (const slot of slots) {
@@ -297,15 +324,19 @@ function appendConsultationSlots(slots) {
     }
     options.append(day);
   }
+  let hasSelection = false;
   const slotTimer = window.setTimeout(() => {
-    if (message.isConnected) {
+    if (message.isConnected && !hasSelection) {
+      const scrollTop = chatMessages.scrollTop;
+      const expiredMessage = appendMessage("message-bot", localizedChatCopy().slotExpired, "RADO AI");
+      chatMessages.insertBefore(expiredMessage, message);
       message.remove();
       chatForm.hidden = false;
       chatForm.style.display = "flex";
       chatInput.disabled = false;
       chatForm.classList.remove("chat-form-slots");
       chatForm.querySelector("button[type='submit']")?.removeAttribute("hidden");
-      appendMessage("message-bot", localizedChatCopy().slotExpired, "RADO AI");
+      chatMessages.scrollTop = scrollTop;
     }
   }, 300000);
   const feedback = document.createElement("p");
@@ -320,58 +351,86 @@ function appendConsultationSlots(slots) {
       feedback.textContent = localizedChatCopy().slotSelected;
       return;
     }
-      button.disabled = true;
-      const csrfToken = chatForm.dataset.csrfToken;
-      const response = await fetch("/api/agent/consultations/slot-selection", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
-        body: JSON.stringify({ slot_start: selected }),
-      });
-      const newCsrf = response.headers.get("X-CSRF-Token");
-      if (newCsrf) chatForm.dataset.csrfToken = newCsrf;
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        button.disabled = false;
-        feedback.textContent = result.detail || localizedChatCopy().slotError;
-        const updatedSlots = response.headers.get("X-Consultation-Slots");
-        if (updatedSlots) {
-          try {
-            const slots = JSON.parse(updatedSlots);
-            if (Array.isArray(slots)) {
-              message.remove();
-              appendMessage("message-bot", localizedChatCopy().slotExpired, "RADO AI");
-              appendConsultationSlots(slots);
-            }
-          } catch (_error) {
-            feedback.textContent = localizedChatCopy().slotError;
+    button.disabled = true;
+    const scrollTop = chatMessages.scrollTop;
+    hasSelection = true;
+    const csrfToken = chatForm.dataset.csrfToken;
+    const response = await fetch("/api/agent/consultations/slot-selection", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
+      body: JSON.stringify({ slot_start: selected }),
+    });
+    chatForm.dataset.bookingSlotsShown = "false";
+    const newCsrf = response.headers.get("X-CSRF-Token");
+    if (newCsrf) chatForm.dataset.csrfToken = newCsrf;
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      button.disabled = false;
+      feedback.textContent = result.detail || localizedChatCopy().slotError;
+      const updatedSlots = response.headers.get("X-Consultation-Slots");
+      if (updatedSlots) {
+        try {
+          window.clearTimeout(slotTimer);
+          const slots = JSON.parse(updatedSlots);
+          if (Array.isArray(slots)) {
+            const expiredNotice = document.createElement("p");
+            expiredNotice.className = "consultation-slot-expired-notice";
+            expiredNotice.textContent = localizedChatCopy().slotExpired;
+            const existingNotice = message.querySelector(".consultation-slot-expired-notice");
+            if (!existingNotice) message.insertBefore(expiredNotice, message.firstChild?.nextSibling || null);
+            const updatedCalendar = appendConsultationSlots(slots);
+            const heading = updatedCalendar.querySelector("strong");
+            const days = updatedCalendar.querySelector(".consultation-slot-days");
+            const updatedFeedback = updatedCalendar.querySelector(".telegram-contact-feedback");
+            const updatedButton = updatedCalendar.querySelector("button.telegram-contact-submit");
+            message.replaceChildren(
+              ...(heading ? [heading] : []),
+              ...(existingNotice ? [existingNotice] : [expiredNotice]),
+              ...(days ? [days] : []),
+              ...(updatedFeedback ? [updatedFeedback] : []),
+              ...(updatedButton ? [updatedButton] : []),
+            );
+            message.dataset.slotsKey = JSON.stringify(slots);
+            updatedCalendar.remove();
           }
+        } catch (_error) {
+          feedback.textContent = localizedChatCopy().slotError;
         }
-        return;
+      } else {
+        chatForm.dataset.bookingSlotsShown = "true";
       }
-      selectedSlot = selected;
-      window.clearTimeout(slotTimer);
-      message.remove();
-      chatMessages.querySelector(".telegram-prompt-button-wrap")?.remove();
-      chatForm.dataset.bookingSlotsShown = "false";
-      chatForm.hidden = false;
-      chatForm.style.display = "flex";
-      chatForm.classList.remove("chat-form-slots");
-      chatInput.disabled = false;
-      const chatSubmitButton = chatForm.querySelector("button[type='submit']");
-      if (chatSubmitButton) {
-        chatSubmitButton.disabled = false;
-        chatSubmitButton.hidden = false;
-      }
-    appendTelegramPrompt();
-    appendTelegramContactForm();
-    chatInput.disabled = false;
+      chatMessages.scrollTop = scrollTop;
+      return;
+    }
+    selectedSlot = selected;
+    hasSelection = true;
+    window.clearTimeout(slotTimer);
+    const selectedTime = document.createElement("p");
+    selectedTime.className = "consultation-slot-selected";
+    selectedTime.textContent = new Intl.DateTimeFormat(document.documentElement.lang, {
+      dateStyle: "full", timeStyle: "short",
+    }).format(new Date(selected));
+    const calendarHeading = message.querySelector("strong");
+    const expiryNotice = message.querySelector(".consultation-slot-expired-notice");
+    if (calendarHeading) message.replaceChildren(calendarHeading, ...(expiryNotice ? [expiryNotice] : []), selectedTime);
+    chatForm.hidden = false;
+    chatForm.style.display = "flex";
     chatForm.classList.remove("chat-form-slots");
-    chatForm.querySelector("button[type='submit']")?.removeAttribute("hidden");
+    chatInput.disabled = false;
+    appendTelegramPrompt({ scroll: false });
+    appendTelegramContactForm({ scroll: false });
+    chatMessages.scrollTop = scrollTop;
+    const chatSubmitButton = chatForm.querySelector("button[type='submit']");
+    if (chatSubmitButton) {
+      chatSubmitButton.hidden = false;
+      chatSubmitButton.disabled = false;
+    }
   });
   message.append(options, feedback, button);
   chatMessages.append(message);
   chatMessages.scrollTop = chatMessages.scrollHeight;
+  return message;
 }
 
   async function ensureChatSession() {
@@ -400,38 +459,54 @@ let chatInitialization = ensureChatSession().catch((error) => {
   return null;
 });
 
-function restoreBookingUi(state) {
+function restoreBookingUi(state, { scroll = true } = {}) {
+  const scrollTop = chatMessages.scrollTop;
   if (state.confirmed) {
-    chatMessages.querySelector(".telegram-confirmation-message")?.remove();
+    const confirmedMessage = chatMessages.querySelector(".booking-confirmed-message");
     appendBookingConfirmation();
-    return;
-  }
-  if (state.slots_shown && Array.isArray(state.offered_slots) && state.offered_slots.length) {
+    if (!confirmedMessage) {
+      chatMessages.querySelector(".telegram-confirmation-message")?.remove();
+      chatMessages.querySelector(".telegram-contact-form")?.remove();
+      chatMessages.querySelector(".telegram-prompt-text")?.remove();
+    }
+    if (!scroll) chatMessages.scrollTop = scrollTop;
+  } else if (state.slots_shown && Array.isArray(state.offered_slots) && state.offered_slots.length) {
+    if (chatMessages.querySelector(".telegram-contact-form")) {
+      if (!scroll) chatMessages.scrollTop = scrollTop;
+      return;
+    }
     appendConsultationSlots(state.offered_slots);
     chatForm.dataset.bookingSlotsShown = "true";
-    return;
-  }
-  if (state.selected_slot && state.telegram_pending) {
+  } else if (state.selected_slot && state.telegram_pending) {
     selectedSlot = state.selected_slot;
-    appendTelegramPrompt();
-    appendTelegramContactForm();
+    appendTelegramPrompt({ scroll: false });
+    appendTelegramContactForm({ scroll: false });
     chatInput.disabled = false;
     chatForm.hidden = false;
     chatForm.style.display = "flex";
     chatForm.classList.remove("chat-form-slots");
-    chatForm.querySelector("button[type='submit']")?.removeAttribute("hidden");
+    const submit = chatForm.querySelector("button[type='submit']");
+    if (submit) {
+      submit.hidden = false;
+      submit.disabled = false;
+    }
   }
+  if (!scroll) chatMessages.scrollTop = scrollTop;
 }
 
-function appendTelegramPrompt() {
+function appendTelegramPrompt({ scroll = true } = {}) {
   const prompt = localizedChatCopy().telegramPrompt;
   if (chatMessages.querySelector(".telegram-prompt-text")) return;
+  const scrollTop = chatMessages.scrollTop;
   const message = appendMessage("message-bot", prompt, "RADO AI");
   message.classList.add("telegram-prompt-text");
+  if (!scroll) chatMessages.scrollTop = scrollTop;
+  return message;
 }
 
 function appendBookingConfirmation() {
-  if (chatMessages.querySelector(".booking-confirmed-message")) return;
+  const existingMessage = chatMessages.querySelector(".booking-confirmed-message");
+  if (existingMessage) return existingMessage;
   const message = appendMessage("message-bot booking-confirmed-message", localizedChatCopy().bookingConfirmed, "RADO AI");
   chatFeedback.textContent = localizedChatCopy().bookingConfirmed;
   chatFeedback.dataset.state = "success";
@@ -447,23 +522,32 @@ function appendBookingConfirmation() {
   return message;
 }
 
+function restoreBookingConfirmation() {
+  const scrollTop = chatMessages.scrollTop;
+  if (!chatMessages.querySelector(".booking-confirmed-message")) appendBookingConfirmation();
+  chatMessages.querySelector(".telegram-confirmation-message")?.remove();
+  chatMessages.scrollTop = scrollTop;
+}
+
 async function restoreConversation() {
   const response = await fetch("/api/chat/history", { credentials: "same-origin", cache: "no-store" });
   if (!response.ok) return;
   const data = await response.json();
+  const scrollTop = chatMessages.scrollTop;
   chatMessages.querySelectorAll(".message-user, .message-bot:not(:first-child)").forEach((node) => node.remove());
   for (const item of data.history || []) {
     if (!item || !["user", "assistant"].includes(item.role) || typeof item.content !== "string") continue;
     appendMessage(item.role === "user" ? "message-user" : "message-bot", item.content, item.role === "assistant" ? "RADO AI" : "");
   }
-  if (data.booking) restoreBookingUi(data.booking);
+  if (data.booking) restoreBookingUi(data.booking, { scroll: false });
+  chatMessages.scrollTop = scrollTop;
 }
 
 async function restoreBookingState() {
   const response = await fetch("/api/chat/history", { credentials: "same-origin", cache: "no-store" });
   if (!response.ok) return;
   const data = await response.json();
-  if (data.booking) restoreBookingUi(data.booking);
+  if (data.booking) restoreBookingUi(data.booking, { scroll: false });
 }
 
 chatInitialization = chatInitialization.then(async (token) => {
@@ -578,25 +662,32 @@ chatForm?.addEventListener("submit", async (event) => {
           const action = payload.action;
           if (action === "show_consultation_slots") {
             if (!Array.isArray(payload.slots) || payload.slots.length === 0) continue;
-            chatMessages.querySelectorAll(".consultation-slots-message").forEach((node) => node.remove());
             appendConsultationSlots(payload.slots);
-            chatForm.dataset.bookingSlotsShown = "false";
+            chatForm.dataset.bookingSlotsShown = "true";
           }
           if (action === "no_consultation_slots") {
-            chatMessages.querySelector(".consultation-slots-message")?.remove();
+            const slotsMessage = chatMessages.querySelector(".consultation-slots-message");
+            if (slotsMessage) {
+              const notice = document.createElement("p");
+              notice.textContent = localizedChatCopy().slotsEmpty;
+              slotsMessage.replaceChildren(notice);
+            }
             chatForm.dataset.bookingSlotsShown = "false";
           }
           if (action === "request_telegram_contact") {
-            appendTelegramPrompt();
-            appendTelegramContactForm();
+            const scrollTop = chatMessages.scrollTop;
+            appendTelegramPrompt({ scroll: false });
+            appendTelegramContactForm({ scroll: false });
             chatInput.disabled = false;
             chatForm.hidden = false;
             chatForm.style.display = "flex";
             chatForm.classList.remove("chat-form-slots");
             chatForm.dataset.bookingSlotsShown = "false";
             chatForm.querySelector("button[type='submit']")?.removeAttribute("hidden");
+            chatForm.querySelector("button[type='submit']")?.removeAttribute("disabled");
+            chatMessages.scrollTop = scrollTop;
           }
-          if (action === "booking_confirmed") appendBookingConfirmation();
+          if (action === "booking_confirmed") restoreBookingConfirmation();
         } else if (eventName === "error") {
           streamError = JSON.parse(data).message || localizedChatCopy().error;
         } else if (!eventName) {
@@ -622,16 +713,26 @@ chatForm?.addEventListener("submit", async (event) => {
         const payload = JSON.parse(data);
         if (payload.action === "show_consultation_slots") {
           if (Array.isArray(payload.slots) && payload.slots.length > 0) {
-            chatMessages.querySelectorAll(".consultation-slots-message").forEach((node) => node.remove());
             appendConsultationSlots(payload.slots);
-            chatForm.dataset.bookingSlotsShown = "false";
+            chatForm.dataset.bookingSlotsShown = "true";
           }
         }
         if (payload.action === "request_telegram_contact") {
-          appendTelegramPrompt();
-          appendTelegramContactForm();
+          const scrollTop = chatMessages.scrollTop;
+          appendTelegramPrompt({ scroll: false });
+          appendTelegramContactForm({ scroll: false });
+          chatForm.hidden = false;
+          chatForm.style.display = "flex";
+          chatForm.classList.remove("chat-form-slots");
+          chatForm.dataset.bookingSlotsShown = "false";
+          const submit = chatForm.querySelector("button[type='submit']");
+          if (submit) {
+            submit.hidden = false;
+            submit.disabled = false;
+          }
+          chatMessages.scrollTop = scrollTop;
         }
-        if (payload.action === "booking_confirmed") appendBookingConfirmation();
+        if (payload.action === "booking_confirmed") restoreBookingConfirmation();
       } else if (!eventName && data) {
         const token = JSON.parse(data).text;
         if (typeof token === "string") {
