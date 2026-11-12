@@ -575,7 +575,8 @@ def test_chat_csrf_refresh_returns_token_matching_cookie() -> None:
     assert response.cookies.get("ai_support_csrf") == token
     assert response.headers["cache-control"] == "no-store"
     assert initial.status_code == 200
-    assert client.cookies.get("ai_support_session") == initial_session
+    assert initial_session
+    assert client.cookies.get("ai_support_session") != initial_session
 
 
 def test_csrf_refresh_token_is_accepted_by_chat_stream(monkeypatch) -> None:
@@ -605,6 +606,39 @@ def test_csrf_refresh_token_is_accepted_by_chat_stream(monkeypatch) -> None:
     assert refreshed.status_code == 200
     assert response.status_code == 200
     assert 'data: {"text": "Fresh token accepted"}' in response.text
+
+
+def test_chat_refresh_starts_new_session_with_empty_history(monkeypatch) -> None:
+    from app.main import settings
+
+    monkeypatch.setattr(settings, "prompt_only_chat_enabled", True)
+    monkeypatch.setattr(settings, "agent_tools_enabled", True)
+    monkeypatch.setattr(settings, "booking_enabled", True)
+    session_service = FakeSessionService()
+    agent = FakeBookingAgent("New session answer")
+    with (
+        patch("app.main.rate_limiter.check", new_callable=AsyncMock),
+        patch("app.main.get_session_service", return_value=session_service),
+        patch("app.main.create_chat_service", return_value=(FakeOpenRouter(), agent)),
+        TestClient(app) as client,
+    ):
+        initial = client.get("/api/chat/csrf")
+        old_session = client.cookies.get("ai_support_session")
+        refreshed = client.get("/api/chat/csrf")
+        new_session = client.cookies.get("ai_support_session")
+        response = client.post(
+            "/api/chat/stream",
+            json={"message": "A fresh question"},
+            headers={"X-CSRF-Token": refreshed.json()["csrf_token"]},
+        )
+
+    assert refreshed.status_code == 200
+    assert initial.status_code == 200
+    assert old_session and new_session and new_session != old_session
+    session_service.get_history.assert_awaited_once_with(new_session)
+    session_service.append_exchange.assert_awaited_once()
+    assert response.status_code == 200
+    assert '"text": "New session answer"' in response.text
 
 
 def test_chat_stream_accepts_matching_csrf_cookie_without_header(monkeypatch) -> None:

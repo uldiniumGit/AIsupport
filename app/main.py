@@ -1075,9 +1075,7 @@ async def refresh_chat_csrf(
     request: Request,
     response: Response,
 ) -> dict[str, str]:
-    session_id = request.cookies.get(settings.session_cookie_name)
-    if not session_id or len(session_id) > 128:
-        session_id = SessionService.new_session_id()
+    session_id = SessionService.new_session_id()
     set_session_cookie(response, session_id)
     csrf_token = secrets.token_urlsafe(32)
     set_csrf_cookie(response, csrf_token)

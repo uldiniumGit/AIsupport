@@ -551,9 +551,14 @@ async function restoreBookingState() {
 }
 
 chatInitialization = chatInitialization.then(async (token) => {
-  if (token) {
+  const navigationType = performance.getEntriesByType("navigation")[0]?.type;
+  if (token && navigationType !== "reload") {
     await restoreConversation();
     await restoreBookingState();
+  } else if (navigationType === "reload") {
+    chatMessages.replaceChildren();
+    selectedSlot = null;
+    chatForm.dataset.bookingSlotsShown = "false";
   }
   return token;
 }).catch((error) => {
@@ -562,14 +567,11 @@ chatInitialization = chatInitialization.then(async (token) => {
 });
 
 window.addEventListener("pageshow", (event) => {
-    if (event.persisted) {
-      chatInitialization = ensureChatSession().then(async (token) => {
-        if (token) {
-          await restoreConversation();
-          await restoreBookingState();
-        }
-        return token;
-      }).catch((error) => {
+  if (event.persisted) {
+    chatInitialization = ensureChatSession().then(async (token) => {
+      if (token) await restoreBookingState();
+      return token;
+    }).catch((error) => {
       chatFeedback.textContent = error.message || localizedChatCopy().session;
       chatFeedback.dataset.state = "error";
       return null;
