@@ -6,6 +6,7 @@ var selectedSlot = null;
 
 const chatCopy = {
   en: {
+    welcome: "Hi! Tell me about your business and the result you want to achieve with AI.",
     session: "Unable to start the chat. Please reload the page.",
     pending: "Preparing an answer...",
     error: "The chat is temporarily unavailable. Please try again.",
@@ -28,6 +29,7 @@ const chatCopy = {
     slotsEmpty: "No available times were found. Please contact us directly.",
   },
   ru: {
+    welcome: "Здравствуйте! Расскажите о вашем бизнесе и результате, которого хотите достичь с помощью AI.",
     session: "Не удалось запустить чат. Перезагрузите страницу.",
     pending: "Готовлю ответ...",
     error: "Чат временно недоступен. Попробуйте ещё раз.",
@@ -200,20 +202,19 @@ function appendTelegramContactForm({ scroll = true } = {}) {
 }
 
 function appendTelegramConfirmationLink(confirmationUrl) {
-  const scrollTop = chatMessages.scrollTop;
   let message = chatMessages.querySelector(".telegram-confirmation-message");
   if (!message) {
     message = document.createElement("div");
     message.className = "message message-bot telegram-confirmation-message";
     const link = document.createElement("a");
+    link.className = "telegram-confirmation-link";
     link.href = confirmationUrl;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
     link.textContent = localizedChatCopy().openTelegram;
     message.append(link);
-    const contactForm = chatMessages.querySelector(".telegram-contact-form");
-    chatMessages.insertBefore(message, contactForm?.nextSibling || null);
-    chatMessages.scrollTop = scrollTop;
+    chatMessages.append(message);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
   } else {
     const link = message.querySelector("a");
     if (link) link.href = confirmationUrl;
@@ -463,8 +464,10 @@ function restoreBookingUi(state, { scroll = true } = {}) {
   const scrollTop = chatMessages.scrollTop;
   if (state.confirmed) {
     const confirmedMessage = chatMessages.querySelector(".booking-confirmed-message");
-    appendBookingConfirmation();
-    if (!confirmedMessage) {
+    const appendedConfirmation = appendBookingConfirmation();
+    if (confirmedMessage && appendedConfirmation === confirmedMessage) {
+      chatMessages.append(confirmedMessage);
+    } else {
       chatMessages.querySelector(".telegram-confirmation-message")?.remove();
       chatMessages.querySelector(".telegram-contact-form")?.remove();
       chatMessages.querySelector(".telegram-prompt-text")?.remove();
@@ -479,8 +482,37 @@ function restoreBookingUi(state, { scroll = true } = {}) {
     chatForm.dataset.bookingSlotsShown = "true";
   } else if (state.selected_slot && state.telegram_pending) {
     selectedSlot = state.selected_slot;
+    const slotsMessage = chatMessages.querySelector(".consultation-slots-message");
+    if (slotsMessage && !slotsMessage.querySelector(".consultation-slot-selected")) {
+      const selectedTime = document.createElement("p");
+      selectedTime.className = "consultation-slot-selected";
+      selectedTime.textContent = new Intl.DateTimeFormat(document.documentElement.lang, {
+        dateStyle: "full", timeStyle: "short",
+      }).format(new Date(state.selected_slot));
+      const heading = slotsMessage.querySelector("strong");
+      slotsMessage.replaceChildren(...(heading ? [heading, selectedTime] : [selectedTime]));
+    }
     appendTelegramPrompt({ scroll: false });
     appendTelegramContactForm({ scroll: false });
+    chatInput.disabled = false;
+    chatForm.hidden = false;
+    chatForm.style.display = "flex";
+    chatForm.classList.remove("chat-form-slots");
+    const submit = chatForm.querySelector("button[type='submit']");
+    if (submit) {
+      submit.hidden = false;
+      submit.disabled = false;
+    }
+  } else if (state.confirmation_pending && state.confirmation_url) {
+    appendTelegramConfirmationLink(state.confirmation_url);
+    chatInput.disabled = false;
+    chatForm.hidden = false;
+    chatForm.style.display = "flex";
+    chatForm.classList.remove("chat-form-slots");
+    const contactForm = chatMessages.querySelector(".telegram-contact-form");
+    if (contactForm) contactForm.dataset.completed = "true";
+  } else if (state.confirmed) {
+    appendBookingConfirmation();
     chatInput.disabled = false;
     chatForm.hidden = false;
     chatForm.style.display = "flex";
@@ -524,9 +556,10 @@ function appendBookingConfirmation() {
 
 function restoreBookingConfirmation() {
   const scrollTop = chatMessages.scrollTop;
-  if (!chatMessages.querySelector(".booking-confirmed-message")) appendBookingConfirmation();
+  const confirmationMessage = appendBookingConfirmation();
+  chatMessages.append(confirmationMessage);
   chatMessages.querySelector(".telegram-confirmation-message")?.remove();
-  chatMessages.scrollTop = scrollTop;
+  chatMessages.scrollTop = chatMessages.scrollHeight;
 }
 
 async function restoreConversation() {
@@ -552,13 +585,20 @@ async function restoreBookingState() {
 
 chatInitialization = chatInitialization.then(async (token) => {
   const navigationType = performance.getEntriesByType("navigation")[0]?.type;
-  if (token && navigationType !== "reload") {
+  if (token) {
     await restoreConversation();
     await restoreBookingState();
-  } else if (navigationType === "reload") {
-    chatMessages.replaceChildren();
-    selectedSlot = null;
-    chatForm.dataset.bookingSlotsShown = "false";
+    if (!chatMessages.querySelector(":scope > .message-bot:first-child")) {
+      const welcome = document.createElement("div");
+      welcome.className = "message message-bot";
+      const label = document.createElement("span");
+      label.className = "bot-label";
+      label.textContent = "RADO AI";
+      const text = document.createElement("span");
+      text.textContent = localizedChatCopy().welcome;
+      welcome.append(label, document.createElement("br"), text);
+      chatMessages.prepend(welcome);
+    }
   }
   return token;
 }).catch((error) => {
