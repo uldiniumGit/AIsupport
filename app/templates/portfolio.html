@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% set title_en = "Portfolio" %}
+{% set title_ru = "Портфолио" %}
+
+{% block content %}
+{% macro featured(slug, category, title, subtitle, screens) %}
+  <article class="service-card" id="{{ slug }}" data-featured aria-labelledby="{{ slug }}-title">
+    <div class="case-heading">
+      <p class="service-kicker">{{ bilingual(*category) }}</p>
+      <h2 id="{{ slug }}-title">{{ bilingual(*title) }}</h2>
+      <p>{{ bilingual(*subtitle) }}</p>
+    </div>
+    <div class="showcase" role="group" aria-labelledby="{{ slug }}-title">
+      <div class="showcase-stage">
+        {% for image, en, ru in screens %}
+        <a class="showcase-slide" data-image="{{ image }}"
+           data-position="{{ ['front', 'right', 'far-right', 'far-left', 'left'][loop.index0] }}"
+           href="{{ url_for('static', path='/images/' ~ image ~ '-en.webp') }}">
+          <img width="2160" height="1350" alt="{{ en }}" data-alt-en="{{ en }}" data-alt-ru="{{ ru }}"
+               src="{{ url_for('static', path='/images/' ~ image ~ '-en.webp') }}">
+          <span class="showcase-caption">
+            <span><small>0{{ loop.index }} / 0{{ loop.length }}</small> {{ bilingual(en, ru) }}</span>
+            <span aria-hidden="true">⤢</span>
+          </span>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="case-story">
+      {{ caller() }}
+    </div>
+  </article>
+{% endmacro %}
+
+<section class="services-section" id="services" aria-labelledby="services-title">
+  <div class="services-heading">
+    <p class="eyebrow">{{ bilingual("PORTFOLIO", "ПОРТФОЛИО") }}</p>
+    <h1 id="services-title">{{ bilingual("How AI solves everyday business problems", "Как AI решает задачи бизнеса") }}</h1>
+  </div>
+  {% call featured(
+    "bereg",
+    ("HOSPITALITY", "ГОСТИНИЧНЫЙ БИЗНЕС"),
+    ("Quiet Shore", "Тихий берег"),
+    ("An AI concierge and booking system for a lakeside retreat", "AI-консьерж и система бронирования для загородного клуба"),
+    [
+      ("bereg-1", "Find a cabin", "Выбор дат"),
+      ("bereg-2", "AI concierge", "AI-консьерж"),
+      ("bereg-3", "Details from chat", "Данные из чата"),
+      ("bereg-4", "Booking confirmed", "Бронь подтверждена"),
+      ("bereg-5", "Staff calendar", "Календарь заездов")
+    ]
+  ) %}
+      <div>
+        <h3>{{ bilingual("One message instead of a questionnaire", "Один запрос вместо анкеты") }}</h3>
+        <p>{{ bilingual("A guest asks for a lakeside cabin with a sauna for two adults and a dog. The AI concierge checks availability and pet policies, then explains which cabin fits and why.", "Гость пишет, что ищет дом у озера с сауной для двоих и собаки. AI-консьерж проверяет свободные даты и правила размещения, сравнивает варианты и объясняет, какой дом лучше подходит под запрос.") }}</p>
+      </div>
+      <div>
+        <h3>{{ bilingual("No need to repeat the details", "Без повторного ввода данных") }}</h3>
+        <p>{{ bilingual("The concierge fills in the booking form with the dates, guest count and pet details from the chat. The guest can review the information and book even when reception is closed.", "Консьерж переносит из чата в форму даты, количество гостей и отметку о поездке с собакой. Гость может проверить данные и оформить бронь, даже когда администратор не на связи.") }}</p>
+      </div>
+      <div>
+        <h3>{{ bilingual("A clear handoff to staff", "Пожелания гостей — сразу в календаре") }}</h3>
+        <p>{{ bilingual("The concierge adds a short note to the booking in the staff calendar. The team sees that the guests need bowls and a dog bed without having to read through the chat.", "В календаре рядом с бронью появляется короткая сводка от AI-консьержа. Администратор сразу видит, что к заезду нужны миски и лежанка. Перечитывать весь диалог не приходится.") }}</p>
+      </div>
+  {% endcall %}
+  {% call featured(
+    "ridge",
+    ("E-COMMERCE", "ИНТЕРНЕТ-МАГАЗИН"),
+    ("RIDGE", "RIDGE"),
+    ("AI support for online orders and in-store exchanges", "AI-ассистент для обмена товаров в интернет-магазине"),
+    [
+      ("ridge-1", "Order details", "Карточка заказа"),
+      ("ridge-2", "Size availability", "Проверка размера"),
+      ("ridge-3", "Store selection", "Выбор магазина"),
+      ("ridge-4", "Confirm exchange", "Подтверждение обмена"),
+      ("ridge-5", "Exchange code", "Код обмена")
+    ]
+  ) %}
+      <div>
+        <h3>{{ bilingual("An exchange starts in the order", "Обмен прямо из заказа") }}</h3>
+        <p>{{ bilingual("The shoes are too small. The customer opens the order and asks for a size 43. The AI assistant already knows the model, color and original size, so it can check stock right away.", "Кроссовки оказались малы. Покупатель открывает заказ и просит заменить 42-й размер на 43-й. AI-ассистент уже знает модель и цвет, поэтому сразу проверяет наличие нужной пары.") }}</p>
+      </div>
+      <div>
+        <h3>{{ bilingual("Where can I go today?", "Где забрать сегодня?") }}</h3>
+        <p>{{ bilingual("The assistant checks stock across stores and finds a pair at RIDGE on Tsvetnoy Boulevard. The customer sees the location and opening hours in the chat, without having to call each store.", "Ассистент проверяет остатки по магазинам и находит пару на Цветном бульваре. Покупатель видит адрес на карте и часы работы прямо в чате. Обзванивать магазины не нужно.") }}</p>
+      </div>
+      <div>
+        <h3>{{ bilingual("A pair on hold, a code in hand", "Резерв после подтверждения") }}</h3>
+        <p>{{ bilingual("Once the customer confirms the size and store, the assistant reserves the pair until 10 PM and issues an exchange code. Staff can look up the exchange at the counter without reading the chat.", "Покупатель подтверждает размер и магазин. Ассистент резервирует пару до 22:00 и выдаёт код обмена. По нему сотрудник на кассе найдёт заявку, не перечитывая переписку.") }}</p>
+      </div>
+  {% endcall %}
+  {% call featured(
+    "route",
+    ("LOGISTICS", "ЛОГИСТИКА"),
+    ("ROUTE", "ROUTE"),
+    ("An AI dispatcher for vehicle selection and delivery tracking", "AI-диспетчер для подбора машин и контроля доставки"),
+    [
+      ("route-1", "Order from email", "Заявка из письма"),
+      ("route-2", "Vehicle selection", "Подбор машины"),
+      ("route-3", "Live trip map", "Контроль рейса"),
+      ("route-4", "Customer update", "Письмо клиенту"),
+      ("route-5", "Delivery report", "Отчёт о доставке")
+    ]
+  ) %}
+      <div>
+        <h3>{{ bilingual("From email to dispatch", "Из письма в заявку") }}</h3>
+        <p>{{ bilingual("A customer needs 12 boxes delivered by 16:00. The AI checks the email against the waybill and fills in the pickup point, destination, weight and deadline. The dispatcher reviews the details before assigning a van.", "Клиент просит доставить 12 коробок до 16:00. AI сверяет письмо с накладной и переносит в заявку адреса, вес и сроки. Диспетчеру остаётся проверить данные и выбрать машину.") }}</p>
+      </div>
+      <div>
+        <h3>{{ bilingual("Which van can make it?", "Какая машина успеет?") }}</h3>
+        <p>{{ bilingual("Three of the six available vans can carry 300 kg. ROUTE compares their distance to pickup and estimated arrival times. Van 12 is closest and can reach Taganskaya Square by 15:35.", "Из шести свободных машин три могут взять 300 кг. ROUTE сравнивает расстояние до склада и время прибытия. Машина №12 ближе всех к месту погрузки и успевает на Таганскую площадь к 15:35.") }}</p>
+      </div>
+      <div>
+        <h3>{{ bilingual("An update before the customer calls", "Клиенту не нужно звонить") }}</h3>
+        <p>{{ bilingual("The dispatcher tracks the van on the map and approves an AI-drafted email with the arrival estimate and tracking link. After delivery, ROUTE brings the actual arrival time, trip history and proof of delivery into one report.", "Диспетчер видит машину на карте и проверяет подготовленное AI письмо со временем прибытия и ссылкой на рейс. После доставки ROUTE собирает в отчёт фактическое время прибытия, историю рейса и акт приёмки.") }}</p>
+      </div>
+  {% endcall %}
+  {% call featured(
+    "nexus",
+    ("SALES", "УПРАВЛЕНИЕ ПРОДАЖАМИ"),
+    ("NEXUS", "NEXUS"),
+    ("A CRM with an AI assistant for sales teams and managers", "Корпоративная CRM с AI-ассистентом для отдела продаж"),
+    [
+      ("nexus-1", "Open deals", "Список сделок"),
+      ("nexus-2", "Meeting prep", "План встречи"),
+      ("nexus-3", "Meeting summary", "Итоги встречи"),
+      ("nexus-4", "Follow-up email", "Письмо клиенту"),
+      ("nexus-5", "Sales insights", "Анализ продаж")
+    ]
+  ) %}
+      <div>
+        <h3>{{ bilingual("A deadline mismatch caught early", "Расхождение в сроках") }}</h3>
+        <p>{{ bilingual("Sever needs the first shipment before July 10, but the proposal lists July 15. NEXUS flags the discrepancy in the deal record, links to the email and proposal, and suggests discussing a split delivery.", "Компания «Север» ждёт первую партию до 10 июля, а в предложении указано 15 июля. NEXUS отмечает расхождение в карточке сделки, показывает письмо и документ и предлагает обсудить поставку в два этапа.") }}</p>
+      </div>
+      <div>
+        <h3>{{ bilingual("From call to follow-up", "Договорённости из разговора") }}</h3>
+        <p>{{ bilingual("The AI transcribes the meeting and identifies two shipments, 12 kits on July 8 and 18 on July 15. It drafts a follow-up email and checks the dates and quantities against the attachment before the sales rep sends it.", "AI расшифровывает встречу и фиксирует договорённости. 8 июля клиент получит 12 комплектов, а 15 июля — ещё 18. Ассистент готовит письмо и сверяет даты и количество с вложением. Отправку подтверждает менеджер.") }}</p>
+      </div>
+      <div>
+        <h3>{{ bilingual("From revenue trends to individual deals", "От отчёта к конкретным сделкам") }}</h3>
+        <p>{{ bilingual("When June revenue falls, the sales lead can see which deals moved to July. NEXUS links the figures to the CRM records so the lead can check the details and assign the next step.", "Руководитель видит снижение выручки за июнь и спрашивает AI о причинах. NEXUS показывает две сделки, по которым подписание перенесли на июль. Из отчёта можно перейти к переписке и поставить задачу менеджеру.") }}</p>
+      </div>
+  {% endcall %}
+</section>
+<dialog id="image-viewer" data-label-en="Project images. Click or press Esc to close."
+        data-label-ru="Снимки проекта. Нажмите на снимок или Esc, чтобы закрыть."></dialog>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', path='/js/showcase.js') }}?v=deck-9" defer></script>
+<script src="{{ url_for('static', path='/js/portfolio.js') }}?v=deck-5" defer></script>
+{% endblock %}

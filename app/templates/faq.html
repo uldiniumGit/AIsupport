@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% set title_en = "FAQ" %}
+{% set title_ru = "Частые вопросы" %}
+
+{% block content %}
+{% macro question(en, ru, answer_en, answer_ru) %}
+<details>
+  <summary>{{ bilingual(en, ru) }}</summary>
+  <p>{{ bilingual(answer_en, answer_ru) }}</p>
+</details>
+{% endmacro %}
+
+<section class="faq section-wrap" id="faq" aria-labelledby="faq-title">
+  <div class="faq-intro">
+    <svg class="faq-symbol" viewBox="0 0 64 52" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+      <path fill="var(--accent-soft)" d="M25 22a8 8 0 0 1 8-8h19a8 8 0 0 1 8 8v12a8 8 0 0 1-8 8v7l-10-7h-9a8 8 0 0 1-8-8Z"/>
+      <path fill="var(--surface)" d="M4 12a9 9 0 0 1 9-9h24a9 9 0 0 1 9 9v12a9 9 0 0 1-9 9H24l-11 8v-8a9 9 0 0 1-9-9Z"/>
+      <path d="M15 15h20M15 22h13" stroke-linecap="round"/>
+    </svg>
+    <h1 id="faq-title">{{ bilingual("Frequently asked questions", "Частые вопросы") }}</h1>
+    <p class="faq-lead">{{ bilingual("Costs, timelines and what to expect when we build your website or AI assistant.", "О стоимости, сроках и этапах разработки сайтов и AI-ассистентов.") }}</p>
+  </div>
+  <div class="faq-list">
+    {{ question("Can I start with a website without AI?", "Можно ли начать с разработки сайта без AI?",
+      "Yes. I can build the website first and add AI features later if you need them.",
+      "Да. Сначала можно разработать сайт, а позже, если понадобится, добавить функции на базе AI.") }}
+    {{ question("How much does development cost?", "Сколько стоит разработка?",
+      "Projects start at $200. The price depends largely on the complexity of the work. We discuss the scope and agree on a price for each project.",
+      "Стоимость разработки — от $200. Итоговая цена во многом зависит от сложности проекта. Обсудим вашу задачу и согласуем стоимость индивидуально.") }}
+    {{ question("How long does development take?", "Сколько времени занимает разработка?",
+      "Development takes at least one week. We agree on a timeline for your project once we’ve discussed the scope of work.",
+      "Минимальный срок разработки — одна неделя. Точные сроки согласуем индивидуально, когда определим объём работы.") }}
+    {{ question("Is AI a good fit for small businesses? Can we start with a pilot?", "Подойдёт ли AI малому бизнесу? Можно ли начать с пилота?",
+      "Yes. Businesses of any size can use AI. We can start with a pilot to test one task or split the project into stages and build one part at a time.",
+      "Да, AI подходит бизнесу любого размера. Можно начать с пилотного проекта и проверить решение на одной задаче. Другой вариант — разделить проект на этапы и реализовать их по очереди.") }}
+    {{ question("Do you work under contract? Can you sign an NDA?", "Работаете ли вы по договору? Можно ли подписать NDA?",
+      "Yes. I sign a contract, provide the necessary documents and can sign a non-disclosure agreement (NDA) if needed. I currently work with individuals. For larger clients, we can discuss signing a contract with a legal entity.",
+      "Да. Я заключаю договор, предоставляю необходимые документы и при необходимости подписываю соглашение о конфиденциальности (NDA). Сейчас я работаю с физическими лицами. С крупными заказчиками отдельно обсуждаю возможность заключить договор с юридическим лицом.") }}
+    {{ question("What costs should I expect after launch?", "Какие расходы будут после запуска?",
+      "You may need to pay for hosting, AI model API usage and technical support. During or after the consultation, we can estimate these costs and set spending limits in advance. We’ll also decide whose account to use and who will pay for API usage.",
+      "Возможны расходы на хостинг, использование API моделей и техническую поддержку. На консультации или после неё мы можем оценить эти расходы и заранее установить лимиты. Вместе решим, чей аккаунт использовать и кто будет оплачивать запросы к API.") }}
+    {{ question("Where will the system be hosted?", "Где будет размещаться система?",
+      "The system can run on RADO AI’s servers or on your own servers.",
+      "Систему можно разместить на серверах RADO AI или на ваших серверах.") }}
+    {{ question("Can you connect Telegram, WhatsApp and my CRM?", "Можно ли подключить Telegram, WhatsApp и CRM?",
+      "Yes. I can connect the system to Telegram, WhatsApp and your CRM.",
+      "Да, систему можно интегрировать с Telegram, WhatsApp и вашей CRM.") }}
+    {{ question("How do you handle confidential data?", "Что происходит с конфиденциальными данными?",
+      "For custom projects, data is sent to OpenAI for processing by default. If all data must stay within your infrastructure, we can deploy a local model in an isolated environment. We can restrict employee access by role. The technical specification sets out where chat history is stored and how saved data is deleted.",
+      "В заказных проектах по умолчанию данные передаются в OpenAI для обработки. Если все данные должны оставаться внутри вашей инфраструктуры, можно развернуть локальную модель в закрытом контуре. Доступ сотрудников можно ограничить по ролям. В техническом задании зафиксируем, где хранится история переписки и как удаляются сохранённые данные.") }}
+    {{ question("Can AI make mistakes?", "Может ли AI ошибаться?",
+      "Yes. Language models can make mistakes. We can limit which sources the assistant uses, set rules for its answers, require checks before critical actions and refer complex questions to a specialist. Before launch, we test the system using scenarios from your business.",
+      "Да, языковые модели могут ошибаться. Можно ограничить круг источников, настроить правила ответов, предусмотреть проверку перед выполнением критически важных действий и передачу сложных вопросов специалисту. Перед запуском мы тестируем систему на сценариях вашего бизнеса.") }}
+    {{ question("How does the free consultation work?", "Как проходит бесплатная консультация?",
+      "We arrange the details on Telegram, then have a separate call lasting 15 minutes to an hour. We’ll discuss your needs and possible solutions. You don’t need to prepare anything.",
+      "Детали встречи согласуем в Telegram. Сама консультация проходит в формате отдельного звонка и занимает от 15 минут до часа. Обсудим вашу задачу и варианты решения. Готовиться заранее не нужно.") }}
+  </div>
+  <div class="hero-actions">
+    <a class="button button-primary" href="/#consultation">{{ bilingual("Discuss a project", "Обсудить проект") }} <span aria-hidden="true">↗</span></a>
+  </div>
+</section>
+{% endblock %}

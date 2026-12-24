@@ -32,7 +32,7 @@ function setLanguage(language) {
     element.setAttribute("aria-label", element.dataset[`label${selected === "en" ? "En" : "Ru"}`]);
   });
 
-  languageToggle.textContent = selected === "en" ? "RU" : "EN";
+  languageToggle.textContent = selected.toUpperCase();
   languageToggle.setAttribute("aria-label", selected === "en" ? "Switch language to Russian" : "Переключить язык на английский");
   const title = document.querySelector("title[data-en][data-ru]");
   if (title) document.title = title.dataset[selected];

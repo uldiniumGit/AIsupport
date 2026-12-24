@@ -1,114 +1,68 @@
-<!doctype html>
-<html lang="en" data-language="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="RADO AI designs and delivers custom AI solutions for business.">
-    <meta name="csrf-cookie-name" content="{{ csrf_cookie_name }}">
-    <title data-en="RADO AI | AI That Works for Your Business" data-ru="RADO AI | AI для вашего бизнеса">RADO AI | AI That Works for Your Business</title>
-    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', path='/favicon.svg') }}?v=20261107-lime-wordmark">
-    <link rel="stylesheet" href="{{ url_for('static', path='/css/site.css') }}?v=20261107-chat-surface-bubbles">
-  </head>
-  <body>
-    <header class="site-header">
-      <div class="brand-lockup">
-        <a class="wordmark" href="#top" aria-label="RADO AI home">RADO<span> AI</span></a>
-        <span class="brand-descriptor">REASONING, AUTOMATION &amp; DIGITAL OPERATIONS</span>
-      </div>
-      <nav aria-label="Main navigation">
-        <a href="#about" data-en="About us" data-ru="О нас">About us</a>
-        <a href="#services" data-en="Services" data-ru="Услуги">Services</a>
-        <a href="#consultation" data-en="Book a consultation" data-ru="Записаться на консультацию">Book a consultation</a>
-        <button class="language-toggle" id="language-toggle" type="button" aria-label="Switch language to Russian">RU</button>
-      </nav>
-    </header>
+{% extends "base.html" %}
+{% set title_en = "AI That Works for Your Business" %}
+{% set title_ru = "AI для вашего бизнеса" %}
 
-    <main id="top">
-      <section class="hero" aria-labelledby="hero-title">
-        <div class="hero-copy">
-          <h1 id="hero-title" data-en="AI That Works for Your Business" data-ru="AI, который работает на ваш бизнес">AI That Works for Your Business</h1>
-          <p class="hero-description" data-en="RADO AI designs and delivers AI support assistants around your knowledge, workflows and infrastructure. Every solution is tailored to each client." data-ru="RADO AI разрабатывает и внедряет AI-ассистентов поддержки с учётом ваших знаний, процессов и инфраструктуры. Решения создаются индивидуально для каждого заказчика.">RADO AI designs and delivers AI support assistants around your knowledge, workflows and infrastructure. Every solution is tailored to each client.</p>
-        </div>
-        <div class="hero-services" aria-label="RADO AI capabilities">
-          <div class="hero-service-line hero-service-primary"><strong data-en="CUSTOMER SUPPORT" data-ru="ПОДДЕРЖКА КЛИЕНТОВ">CUSTOMER SUPPORT</strong><span data-en="Product answers, anytime" data-ru="Ответы о продуктах и услугах">Product answers, anytime</span></div>
-          <div class="hero-service-line"><strong data-en="PROCESS AUTOMATION" data-ru="АВТОМАТИЗАЦИЯ ПРОЦЕССОВ">PROCESS AUTOMATION</strong><span data-en="Less repetitive manual work" data-ru="Меньше повторяющейся ручной работы">Less repetitive manual work</span></div>
-          <div class="hero-service-line"><strong data-en="TEAM ASSISTANCE" data-ru="ПОМОЩЬ СОТРУДНИКАМ">TEAM ASSISTANCE</strong><span data-en="Answers from internal knowledge" data-ru="Ответы по внутренним материалам">Answers from internal knowledge</span></div>
-          <div class="hero-actions">
-            <a class="button button-primary" href="#consultation"><span data-en="Book a consultation" data-ru="Записаться на консультацию">Book a consultation</span> <span aria-hidden="true">↗</span></a>
-          </div>
-        </div>
-      </section>
+{% block content %}
+<section class="hero" aria-labelledby="hero-title">
+  <div class="hero-copy">
+    <h1 id="hero-title" data-en="AI That Works for Your Business" data-ru="AI, который работает на ваш бизнес">AI That Works for Your Business</h1>
+    <p class="hero-description" data-en="RADO AI designs and delivers AI support assistants around your knowledge, workflows and infrastructure. Every solution is tailored to each client." data-ru="RADO AI разрабатывает и внедряет AI-ассистентов поддержки с учётом ваших знаний, процессов и инфраструктуры. Решения создаются индивидуально для каждого заказчика.">RADO AI designs and delivers AI support assistants around your knowledge, workflows and infrastructure. Every solution is tailored to each client.</p>
+    <div class="hero-actions">
+      <a class="button button-primary" href="#consultation">{{ bilingual("Discuss a project", "Обсудить проект") }} <span aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+  {% set demos = [
+    ("bereg", "bereg-2", "Quiet Shore · AI concierge", "Тихий берег · AI-консьерж"),
+    ("ridge", "ridge-2", "RIDGE · AI support", "RIDGE · AI-поддержка"),
+    ("route", "route-3", "ROUTE · AI dispatch", "ROUTE · AI-диспетчер")
+  ] %}
+  <div class="showcase" role="group" data-label-en="Demo projects" data-label-ru="Демонстрационные проекты">
+    <div class="showcase-stage">
+      {% for slug, image, en, ru in demos %}
+      <a class="showcase-slide" href="/solutions#{{ slug }}" aria-label="{{ en }}"
+         data-label-en="{{ en }}" data-label-ru="{{ ru }}" data-position="{{ ['front', 'right', 'left'][loop.index0] }}">
+        <img src="{{ url_for('static', path='/images/' ~ image ~ '-en.webp') }}" data-demo="{{ image }}" width="1600" height="1000" alt="">
+        <svg class="showcase-arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 19 19 5M6 5h13v13"/>
+        </svg>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
 
-      <section class="intro-strip" aria-label="Business value">
-        <p><strong data-en="Make support more efficient. Create room for growth." data-ru="Эффективнее поддержка. Больше возможностей для роста.">Make support more efficient. Create room for growth.</strong></p>
-        <div data-en="Reduce repetitive work and free up team time" data-ru="Сокращайте повторяющуюся работу и высвобождайте время команды">Reduce repetitive work and free up team time</div>
-        <div data-en="Help customers get answers and move forward sooner" data-ru="Помогайте клиентам быстрее получать ответы и принимать решения">Help customers get answers and move forward sooner</div>
-        <div data-en="Turn saved time into capacity for higher-value work" data-ru="Направляйте сэкономленное время на более ценную работу">Turn saved time into capacity for higher-value work</div>
-      </section>
+<section class="intro-strip" aria-label="Business value">
+  <span class="water-current" aria-hidden="true"></span>
+  <p><strong data-en="Make support more efficient. Create room for growth." data-ru="Эффективнее поддержка. Больше возможностей для роста.">Make support more efficient. Create room for growth.</strong></p>
+  <div data-en="Reduce repetitive work and free up team time" data-ru="Сокращайте повторяющуюся работу и высвобождайте время команды">Reduce repetitive work and free up team time</div>
+  <div data-en="Help customers get answers and move forward sooner" data-ru="Помогайте клиентам быстрее получать ответы и принимать решения">Help customers get answers and move forward sooner</div>
+  <div data-en="Turn saved time into capacity for higher-value work" data-ru="Направляйте сэкономленное время на более ценную работу">Turn saved time into capacity for higher-value work</div>
+</section>
 
-      <section class="about-section section-wrap" id="about" aria-labelledby="about-title">
-        <div class="about-content">
-          <h2 id="about-title" data-en="Turning AI potential into working business solutions" data-ru="Превращаем возможности AI в работающие бизнес-решения">Turning AI potential into working business solutions</h2>
-          <div class="about-copy">
-            <p data-en="RADO AI is a team that develops and implements artificial intelligence solutions for business." data-ru="RADO AI — команда, которая разрабатывает и внедряет решения на основе искусственного интеллекта для бизнеса.">RADO AI is a team that develops and implements artificial intelligence solutions for business.</p>
-            <p data-en="We help companies automate routine processes, improve interactions with customers and employees, make information easier to work with, and create new tools for business growth." data-ru="Мы помогаем компаниям автоматизировать рутинные процессы, улучшать взаимодействие с клиентами и сотрудниками, упрощать работу с информацией и создавать новые инструменты для развития бизнеса.">We help companies automate routine processes, improve interactions with customers and employees, make information easier to work with, and create new tools for business growth.</p>
-            <p data-en="We do not offer one-size-fits-all solutions. Every project starts by understanding the company's needs: we identify where AI can deliver real value and design a solution around business processes, existing systems, and infrastructure requirements." data-ru="Мы не предлагаем универсальные решения для всех. Каждый проект начинается с изучения задач компании: мы определяем, где искусственный интеллект действительно может принести пользу, и разрабатываем решение с учётом бизнес-процессов, существующих систем и требований к инфраструктуре.">We do not offer one-size-fits-all solutions. Every project starts by understanding the company's needs: we identify where AI can deliver real value and design a solution around business processes, existing systems, and infrastructure requirements.</p>
-            <p class="about-principle" data-en="Our goal is not just to implement AI, but to teach it to save your money." data-ru="Наша цель — не просто внедрить AI, а научить его экономить ваши деньги.">Our goal is not just to implement AI, but to teach it to save your money.</p>
-          </div>
-        </div>
-      </section>
+<section class="approach section-wrap integration-section">
+  <div class="section-heading"><p class="eyebrow" data-en="FROM FIRST CONVERSATION TO LAUNCH" data-ru="ОТ ПЕРВОГО ОБСУЖДЕНИЯ ДО ЗАПУСКА">FROM FIRST CONVERSATION TO LAUNCH</p><h2 data-en="A practical process.<br><em>Designed around you.</em>" data-ru="Практичный процесс.<br><em>С учётом ваших задач.</em>">A practical process.<br><em>Designed around you.</em></h2></div>
+  <ol class="process-list">
+    <li><div><strong data-en="Understand the task" data-ru="Разбираемся в задаче">Understand the task</strong><p data-en="Align on users, workflows, integration options and project requirements." data-ru="Уточняем пользователей, процессы, варианты подключения и требования к проекту.">Align on users, workflows, integration options and project requirements.</p></div></li>
+    <li><div><strong data-en="Review your knowledge" data-ru="Изучаем материалы">Review your knowledge</strong><p data-en="Assess available sources and prepare the knowledge base." data-ru="Оцениваем источники и готовим базу знаний.">Assess available sources and prepare the knowledge base.</p></div></li>
+    <li><div><strong data-en="Design and build" data-ru="Проектируем и разрабатываем">Design and build</strong><p data-en="Shape assistant behavior, safeguards and agreed integrations." data-ru="Настраиваем поведение ассистента, ограничения и согласованные интеграции.">Shape assistant behavior, safeguards and agreed integrations.</p></div></li>
+    <li><div><strong data-en="Test, launch and improve" data-ru="Тестируем, запускаем, улучшаем">Test, launch and improve</strong><p data-en="Check answers against agreed questions and support the rollout." data-ru="Проверяем ответы на согласованных вопросах и сопровождаем запуск.">Check answers against agreed questions and support the rollout.</p></div></li>
+  </ol>
+</section>
 
-      <section class="services-section" id="services" aria-labelledby="services-title">
-        <div class="services-heading"><h2 id="services-title" data-en="Examples of practical solutions for real business challenges" data-ru="Примеры практических решений для реальных бизнес-задач">Examples of practical solutions for real business challenges</h2></div>
-        <article class="service-card">
-          <div class="service-main"><p class="service-kicker" data-en="CUSTOMER SUPPORT" data-ru="ПОДДЕРЖКА КЛИЕНТОВ">CUSTOMER SUPPORT</p><h3 data-en="AI technical support assistant" data-ru="AI-ассистент технической поддержки">AI technical support assistant</h3><p class="service-promise" data-en="Fewer repetitive requests. Faster solutions for customers." data-ru="Меньше однотипных обращений. Быстрее решение проблем клиентов.">Fewer repetitive requests. Faster solutions for customers.</p></div>
-          <div class="service-details">
-            <div><h4 data-en="The challenge" data-ru="Задача">The challenge</h4><p data-en="Support teams handle a high volume of repeated questions. Specialists spend time repeating instructions, searching for information, and solving routine problems." data-ru="Служба поддержки ежедневно получает большое количество повторяющихся вопросов. Сотрудники тратят время на объяснение одних и тех же инструкций, поиск информации и решение типовых проблем.">Support teams handle a high volume of repeated questions. Specialists spend time repeating instructions, searching for information, and solving routine problems.</p></div>
-            <div><h4 data-en="The solution" data-ru="Решение">The solution</h4><p data-en="We build an AI assistant grounded in your technical documentation, instructions, and knowledge base. It answers customer questions, helps find solutions, and routes complex cases to specialists." data-ru="Разрабатываем AI-ассистента, который использует техническую документацию, инструкции и базу знаний компании. Он самостоятельно отвечает на вопросы клиентов, помогает находить решения и передаёт сложные обращения специалистам.">We build an AI assistant grounded in your technical documentation, instructions, and knowledge base. It answers customer questions, helps find solutions, and routes complex cases to specialists.</p></div>
-            <div class="service-result"><h4 data-en="The result" data-ru="Результат">The result</h4><ul><li data-en="Reduced workload for support teams" data-ru="Снижение нагрузки на сотрудников поддержки">Reduced workload for support teams</li><li data-en="Faster handling of routine requests" data-ru="Более быстрая обработка типовых обращений">Faster handling of routine requests</li><li data-en="Consistent answers based on company materials" data-ru="Единый источник ответов на основе материалов компании">Consistent answers based on company materials</li><li data-en="More time for specialists to focus on complex issues" data-ru="Возможность сосредоточить специалистов на сложных задачах">More time for specialists to focus on complex issues</li></ul></div>
-          </div>
-        </article>
-        <article class="service-card">
-          <div class="service-main"><p class="service-kicker" data-en="DOCUMENT &amp; REQUEST AUTOMATION" data-ru="АВТОМАТИЗАЦИЯ ПРОЦЕССОВ">DOCUMENT &amp; REQUEST AUTOMATION</p><h3 data-en="Automating requests and document processing" data-ru="Автоматизация обработки заявок и документов">Automating requests and document processing</h3><p class="service-promise" data-en="Less manual processing. More time for important work." data-ru="Меньше ручной обработки. Больше времени на важные задачи.">Less manual processing. More time for important work.</p></div>
-          <div class="service-details">
-            <div><h4 data-en="The challenge" data-ru="Задача">The challenge</h4><p data-en="Requests, documents, and messages arrive through different channels. Employees manually review information, transfer data, classify requests, and assign work across departments." data-ru="Компания получает заявки, документы и обращения из разных источников. Сотрудникам приходится вручную читать информацию, переносить данные, классифицировать запросы и распределять задачи между отделами.">Requests, documents, and messages arrive through different channels. Employees manually review information, transfer data, classify requests, and assign work across departments.</p></div>
-            <div><h4 data-en="The solution" data-ru="Решение">The solution</h4><p data-en="We create an AI system that analyses incoming information, extracts required data, classifies each request, and routes the result to the right systems. It can integrate with CRM, internal databases, and other company tools." data-ru="Создаём AI-систему, которая анализирует входящую информацию, извлекает необходимые данные, определяет категорию обращения и передаёт результат в соответствующие системы. При необходимости решение интегрируется с CRM, внутренними базами данных и другими инструментами компании.">We create an AI system that analyses incoming information, extracts required data, classifies each request, and routes the result to the right systems. It can integrate with CRM, internal databases, and other company tools.</p></div>
-            <div class="service-result"><h4 data-en="The result" data-ru="Результат">The result</h4><ul><li data-en="Less manual information processing" data-ru="Сокращение объёма ручной обработки информации">Less manual information processing</li><li data-en="Faster handling of incoming requests" data-ru="Ускорение работы с входящими заявками">Faster handling of incoming requests</li><li data-en="Structured data from multiple sources" data-ru="Структурирование данных из разных источников">Structured data from multiple sources</li><li data-en="Fewer repetitive manual operations" data-ru="Снижение количества рутинных операций">Fewer repetitive manual operations</li></ul></div>
-          </div>
-        </article>
-        <article class="service-card">
-          <div class="service-main"><p class="service-kicker" data-en="TEAM KNOWLEDGE" data-ru="ЗНАНИЯ ДЛЯ КОМАНДЫ">TEAM KNOWLEDGE</p><h3 data-en="Corporate AI assistant for employees" data-ru="Корпоративный AI-ассистент для сотрудников">Corporate AI assistant for employees</h3><p class="service-promise" data-en="Your company's essential knowledge, in one conversation." data-ru="Вся необходимая информация компании — в одном диалоге.">Your company's essential knowledge, in one conversation.</p></div>
-          <div class="service-details">
-            <div><h4 data-en="The challenge" data-ru="Задача">The challenge</h4><p data-en="Company knowledge is spread across documents, instructions, spreadsheets, and internal systems. Employees search on their own, interrupt colleagues, and spend time going through large collections of material." data-ru="Внутренняя информация компании хранится в документах, инструкциях, таблицах и корпоративных базах знаний. Сотрудникам приходится самостоятельно искать нужные сведения, обращаться к коллегам и тратить время на изучение большого количества материалов.">Company knowledge is spread across documents, instructions, spreadsheets, and internal systems. Employees search on their own, interrupt colleagues, and spend time going through large collections of material.</p></div>
-            <div><h4 data-en="The solution" data-ru="Решение">The solution</h4><p data-en="We develop a corporate AI assistant connected to your internal knowledge base. Employees ask questions in everyday language and get clear answers drawn from company documents, policies, and instructions." data-ru="Разрабатываем корпоративного AI-ассистента, подключённого к внутренней базе знаний компании. Сотрудники могут задавать вопросы обычным языком и получать ответы на основе корпоративных документов, регламентов и инструкций. Ассистент находит релевантную информацию и объясняет её в удобном формате.">We develop a corporate AI assistant connected to your internal knowledge base. Employees ask questions in everyday language and get clear answers drawn from company documents, policies, and instructions.</p></div>
-            <div class="service-result"><h4 data-en="The result" data-ru="Результат">The result</h4><ul><li data-en="Fast access to internal knowledge" data-ru="Быстрый доступ к внутренним знаниям">Fast access to internal knowledge</li><li data-en="Less time spent searching for information" data-ru="Сокращение времени на поиск информации">Less time spent searching for information</li></ul></div>
-          </div>
-        </article>
-      </section>
+<section class="demo-section" id="consultation">
+  <span class="water-current" aria-hidden="true"></span>
+  <div class="demo-copy"><p class="eyebrow" data-en="YOUR NEXT STEP" data-ru="ВАШ СЛЕДУЮЩИЙ ШАГ">YOUR NEXT STEP</p><h2 data-en="Book a free consultation with the RADO AI assistant" data-ru="Запишитесь на бесплатную консультацию с помощью помощника RADO AI">Book a free consultation with the RADO AI assistant</h2><p data-en="Tell the assistant about your business and what you would like to improve. It will help clarify your request and guide you through choosing a consultation time." data-ru="Расскажите помощнику о своём бизнесе и о том, что вы хотите улучшить. Он поможет уточнить задачу и подскажет, как выбрать время консультации.">Tell the assistant about your business and what you would like to improve. It will help clarify your request and guide you through choosing a consultation time.</p><div class="consultation-note"><span class="status-dot"></span><span data-en="15 minutes to 1 hour · Free · No preparation needed" data-ru="15 минут — 1 час · Бесплатно · Подготовка не нужна">15 minutes to 1 hour · Free · No preparation needed</span></div>
+  </div>
+  <div class="chat-preview chat-widget" aria-label="RADO AI live demo assistant">
+    <div class="chat-topbar"><span class="chat-avatar">R</span><span><strong>RADO AI</strong><small data-en="Service assistant" data-ru="Ассистент по услугам">Service assistant</small></span></div>
+    <div class="chat-messages" id="chat-messages" role="log" aria-live="polite"><div class="message message-bot"><span class="bot-label">RADO AI</span><br><span data-en="Hi! Tell me about your business and the result you want to achieve with AI." data-ru="Здравствуйте! Расскажите о вашем бизнесе и результате, которого хотите достичь с помощью AI.">Hi! Tell me about your business and the result you want to achieve with AI.</span></div></div>
+    <form class="chat-form" id="chat-form"><label class="visually-hidden" for="chat-message" data-en="Your question" data-ru="Ваш вопрос">Your question</label><input id="chat-message" name="message" maxlength="2000" autocomplete="off" placeholder="Ask RADO AI..." data-placeholder-en="Ask RADO AI..." data-placeholder-ru="Спросите RADO AI..." required><button class="send-icon" type="submit" aria-label="Send message" data-label-en="Send message" data-label-ru="Отправить сообщение">↑</button></form>
+    <p class="chat-feedback" id="chat-feedback" role="status" aria-live="polite"></p>
+  </div>
+</section>
+{% endblock %}
 
-      <section class="approach section-wrap integration-section">
-        <div class="section-heading"><p class="eyebrow" data-en="FROM FIRST CONVERSATION TO LAUNCH" data-ru="ОТ ПЕРВОГО ОБСУЖДЕНИЯ ДО ЗАПУСКА">FROM FIRST CONVERSATION TO LAUNCH</p><h2 data-en="A practical process.<br><em>Designed around you.</em>" data-ru="Практичный процесс.<br><em>С учётом ваших задач.</em>">A practical process.<br><em>Designed around you.</em></h2></div>
-        <ol class="process-list">
-          <li><div><strong data-en="Understand the task" data-ru="Разбираемся в задаче">Understand the task</strong><p data-en="Align on users, workflows, integration options and project requirements." data-ru="Уточняем пользователей, процессы, варианты подключения и требования к проекту.">Align on users, workflows, integration options and project requirements.</p></div></li>
-          <li><div><strong data-en="Review your knowledge" data-ru="Изучаем материалы">Review your knowledge</strong><p data-en="Assess available sources and prepare the knowledge base." data-ru="Оцениваем источники и готовим базу знаний.">Assess available sources and prepare the knowledge base.</p></div></li>
-          <li><div><strong data-en="Design and build" data-ru="Проектируем и разрабатываем">Design and build</strong><p data-en="Shape assistant behavior, safeguards and agreed integrations." data-ru="Настраиваем поведение ассистента, ограничения и согласованные интеграции.">Shape assistant behavior, safeguards and agreed integrations.</p></div></li>
-          <li><div><strong data-en="Test, launch and improve" data-ru="Тестируем, запускаем, улучшаем">Test, launch and improve</strong><p data-en="Check answers against agreed questions and support the rollout." data-ru="Проверяем ответы на согласованных вопросах и сопровождаем запуск.">Check answers against agreed questions and support the rollout.</p></div></li>
-        </ol>
-      </section>
-
-      <section class="demo-section" id="consultation">
-        <div class="demo-copy"><p class="eyebrow" data-en="YOUR NEXT STEP" data-ru="ВАШ СЛЕДУЮЩИЙ ШАГ">YOUR NEXT STEP</p><h2 data-en="Book a free consultation with the RADO AI assistant" data-ru="Запишитесь на бесплатную консультацию с помощью помощника RADO AI">Book a free consultation with the RADO AI assistant</h2><p data-en="Tell the assistant about your business and what you would like to improve. It will help clarify your request and guide you through choosing a consultation time." data-ru="Расскажите помощнику о своём бизнесе и о том, что вы хотите улучшить. Он поможет уточнить задачу и подскажет, как выбрать время консультации.">Tell the assistant about your business and what you would like to improve. It will help clarify your request and guide you through choosing a consultation time.</p><div class="consultation-note"><span class="status-dot"></span><span data-en="15 minutes to 1 hour · Free · No preparation needed" data-ru="15 минут — 1 час · Бесплатно · Подготовка не нужна">15 minutes to 1 hour · Free · No preparation needed</span></div></div>
-        <div class="chat-preview chat-widget" aria-label="RADO AI live demo assistant">
-          <div class="chat-topbar"><span class="chat-avatar">R</span><span><strong>RADO AI</strong><small data-en="Service assistant" data-ru="Ассистент по услугам">Service assistant</small></span></div>
-          <div class="chat-messages" id="chat-messages" role="log" aria-live="polite"><div class="message message-bot"><span class="bot-label">RADO AI</span><br><span data-en="Hi! Tell me about your business and the result you want to achieve with AI." data-ru="Здравствуйте! Расскажите о вашем бизнесе и результате, которого хотите достичь с помощью AI.">Hi! Tell me about your business and the result you want to achieve with AI.</span></div></div>
-          <form class="chat-form" id="chat-form"><label class="visually-hidden" for="chat-message" data-en="Your question" data-ru="Ваш вопрос">Your question</label><input id="chat-message" name="message" maxlength="2000" autocomplete="off" placeholder="Ask RADO AI..." data-placeholder-en="Ask RADO AI..." data-placeholder-ru="Спросите RADO AI..." required><button class="send-icon" type="submit" aria-label="Send message" data-label-en="Send message" data-label-ru="Отправить сообщение">↑</button></form>
-          <p class="chat-feedback" id="chat-feedback" role="status" aria-live="polite"></p>
-        </div>
-      </section>
-    </main>
-    <footer class="site-footer"><a class="wordmark" href="#top">RADO<span> AI</span></a><span data-en="Reasoning, Automation &amp; Digital Operations" data-ru="Reasoning, Automation &amp; Digital Operations">Reasoning, Automation &amp; Digital Operations</span><a href="#top" data-en="Back to top ↑" data-ru="Наверх ↑">Back to top ↑</a></footer>
-    <script src="{{ url_for('static', path='/js/chat.js') }}?v=20261106-chat-ui-refresh" defer></script>
-    <script src="{{ url_for('static', path='/js/language.js') }}?v=20261107-neutral-principle" defer></script>
-    <script src="{{ url_for('static', path='/js/motion.js') }}?v=20261105" defer></script>
-  </body>
-</html>
+{% block scripts %}
+<script src="{{ url_for('static', path='/js/chat.js') }}?v=20261106-chat-ui-refresh" defer></script>
+<script src="{{ url_for('static', path='/js/showcase.js') }}?v=deck-9" defer></script>
+{% endblock %}

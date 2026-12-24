@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% set title_en = "About me" %}
+{% set title_ru = "Обо мне" %}
+
+{% block content %}
+<section class="about-section section-wrap" id="about" aria-labelledby="about-title">
+  <img class="portrait" src="{{ url_for('static', path='/images/roman-portrait-natural.webp') }}" width="1122" height="1402" alt="" fetchpriority="high">
+  <div class="about-content">
+    <p class="eyebrow">{{ bilingual("FOUNDER OF RADO AI", "ОСНОВАТЕЛЬ RADO AI") }}</p>
+    <h1 id="about-title">{{ bilingual("Hi, I’m Roman", "Привет, я Роман") }}</h1>
+    <div class="about-copy">
+      <p>{{ bilingual("I started RADO AI to help teams spend less time on repetitive tasks.", "Я создал RADO AI, чтобы помочь командам тратить меньше времени на рутинные задачи.") }}</p>
+      <p>{{ bilingual("I build AI assistants that answer customer questions, process requests and help teams find answers in company documents.", "Я разрабатываю AI-ассистентов, которые отвечают на вопросы клиентов, обрабатывают заявки и помогают сотрудникам находить ответы в документах компании.") }}</p>
+      <p>{{ bilingual("I want you to understand how your assistant works, what it does for your business and how you can improve it over time.", "Мне важно, чтобы вы понимали, как работает ваш ассистент, чем он полезен бизнесу и как его можно развивать дальше.") }}</p>
+    </div>
+    <div class="hero-actions">
+      <a class="button button-primary" href="/solutions">{{ bilingual("View portfolio", "Посмотреть портфолио") }} <span aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+</section>
+<section class="intro-strip about-invite" aria-labelledby="invite-title">
+  <span class="water-current" aria-hidden="true"></span>
+  <h2 id="invite-title">{{ bilingual("Which tasks could AI take off your hands?", "Какие задачи вы бы доверили AI?") }}</h2>
+  <a class="button button-primary" href="/#consultation">{{ bilingual("Discuss a project", "Обсудить проект") }} <span aria-hidden="true">↗</span></a>
+</section>
+{% endblock %}

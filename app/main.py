@@ -1,4 +1,5 @@
 import logging
+import mimetypes
 import json
 import secrets
 import asyncio
@@ -218,7 +219,23 @@ def apply_security_headers(response: Response, *, app_env: str, scheme: str) -> 
     )
     if scheme == "https":
         response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+mimetypes.add_type("image/webp", ".webp")
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
+
+
+@app.get("/solutions", response_class=HTMLResponse, include_in_schema=False)
+async def solutions(request: Request) -> HTMLResponse:
+    return templates.TemplateResponse(request, "portfolio.html")
+
+
+@app.get("/about", response_class=HTMLResponse, include_in_schema=False)
+async def about(request: Request) -> HTMLResponse:
+    return templates.TemplateResponse(request, "about.html")
+
+
+@app.get("/faq", response_class=HTMLResponse, include_in_schema=False)
+async def faq(request: Request) -> HTMLResponse:
+    return templates.TemplateResponse(request, "faq.html")
 
 
 @app.get("/", response_class=HTMLResponse, include_in_schema=False)

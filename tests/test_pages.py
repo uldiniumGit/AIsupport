@@ -19,52 +19,48 @@ def test_home_page_renders_service_landing_page() -> None:
     assert 'rel="icon" type="image/svg+xml"' in response.text
     assert "/static/favicon.svg" in response.text
     assert 'href="#consultation"' in response.text
-    assert 'href="#services"' in response.text
+    assert 'href="/solutions"' in response.text
     assert 'id="language-toggle"' in response.text
     assert "/static/js/language.js" in response.text
-    assert 'data-en="About us" data-ru="О нас"' in response.text
-    assert 'data-en="Book a consultation" data-ru="Записаться на консультацию"' in response.text
+    assert 'data-en="About me" data-ru="Обо мне"' in response.text
+    assert 'data-en="Discuss a project" data-ru="Обсудить проект"' in response.text
     assert 'id="booking-form"' not in response.text
     assert 'id="booking-date"' not in response.text
     assert 'id="booking-slots"' not in response.text
     assert 'id="booking-telegram"' not in response.text
     assert 'id="application-form"' not in response.text
-    assert 'data-en="PROCESS AUTOMATION" data-ru="АВТОМАТИЗАЦИЯ ПРОЦЕССОВ"' in response.text
-    assert 'data-en="Services" data-ru="Услуги"' in response.text
+    assert 'data-label-en="RIDGE · AI support" data-label-ru="RIDGE · AI-поддержка"' in response.text
+    assert 'data-en="Portfolio" data-ru="Портфолио"' in response.text
     assert "Make support more efficient. Create room for growth." in response.text
     assert "Turn saved time into capacity for higher-value work" in response.text
     assert 'class="intro-strip"' in response.text
     assert "/static/js/motion.js" in response.text
-    assert 'id="about"' in response.text
-    assert 'id="services"' in response.text
-    assert 'data-en="Examples of practical solutions for real business challenges"' in response.text
-    assert 'data-ru="Примеры практических решений для реальных бизнес-задач"' in response.text
+    assert 'id="about"' not in response.text
+    assert 'id="services"' not in response.text
+    assert 'id="faq"' not in response.text
+    assert 'class="direct-contacts"' not in response.text
+    assert "Посмотреть проекты" not in response.text
     assert 'data-ru="15 минут — 1 час · Бесплатно · Подготовка не нужна"' in response.text
-    assert 'data-ru="Наша цель — не просто внедрить AI, а научить его экономить ваши деньги."' in response.text
     assert 'class="principle-emphasis"' not in response.text
     css = (Path(__file__).resolve().parents[1] / "app" / "static" / "css" / "site.css").read_text(encoding="utf-8")
-    assert ".integration-section .process-list p { color: #c4c7ce; }" in css
-    assert 'grid-template-columns: repeat(3, minmax(0, 1fr))' in css
-    assert ".service-main { grid-area: main; }" in css
-    assert ".service-details { grid-area: details; display: grid;" in css
-    assert "color: #f1f5ef" in css
-    assert response.text.count('class="hero-service-line') == 3
-    assert 'class="hero-signal-art"' not in response.text
-    assert 'class="hero-visual"' not in response.text
-    assert '.hero-service-line {' in css
-    assert '.chat-messages { padding: 28px 26px; display: flex; flex-direction: column; gap: 18px; background: #171b2a; }' in css
-    assert '.message { max-width: 88%; padding: 16px 18px; border-radius: 0;' in css
+    assert ".integration-section .process-list p { color: var(--muted); }" in css
+    assert "color: var(--ink)" in css
+    assert response.text.count('class="showcase-slide"') == 3
+    assert "/static/js/showcase.js" in response.text
+    assert "showcase-caption" not in response.text
+    assert response.text.count('class="showcase-arrow"') == 3
+    assert "showcase-controls" not in response.text
+    assert "showcase-toggle" not in response.text
+    for position in ("front", "left", "right"):
+        assert response.text.count(f'data-position="{position}"') == 1
+    assert '.chat-messages { padding: 28px 26px; display: flex; flex-direction: column; gap: 18px; background: var(--paper); }' in css
+    assert '.message { max-width: 88%; padding: 16px 18px; border-radius: var(--radius-control);' in css
     assert ".chat-messages { flex: 1 1 auto; min-height: 0; max-height: 360px; overflow-y: auto; }" in css
-    assert '*:not(.status-dot):not(.use-card-icon):not(.chat-avatar):not(.message)' in css
+    assert '--radius-small: 8px;' in css
+    assert '--radius-control: 12px;' in css
+    assert '--radius-panel: 16px;' in css
     assert 'h1, h2 { font-family: Inter, "Segoe UI", Arial, sans-serif; font-weight: 750;' in css
-    assert 'h1 em, h2 em { color: var(--green); font-weight: 700; }' in css
-    assert '.hero-service-line + .hero-service-line { border-top: 1px solid' in css
-    assert '.hero-service-line:first-child' not in css
-    assert response.text.index('class="hero-service-line hero-service-primary"') < response.text.index('data-ru="АВТОМАТИЗАЦИЯ ПРОЦЕССОВ"')
-    assert response.text.index('data-ru="АВТОМАТИЗАЦИЯ ПРОЦЕССОВ"') < response.text.index('data-ru="ПОМОЩЬ СОТРУДНИКАМ"')
-    assert response.text.index('data-ru="ПОМОЩЬ СОТРУДНИКАМ"') < response.text.index('class="hero-actions"')
-    assert '.hero-services > .hero-actions { justify-content: flex-end;' in css
-    assert response.text.count('class="service-card"') == 3
+    assert 'h1 em, h2 em { color: var(--accent); font-weight: 700; }' in css
     assert 'class="about-marker"' not in response.text
     assert 'class="service-index"' not in response.text
     assert 'id="consultation"' in response.text
@@ -73,34 +69,28 @@ def test_home_page_renders_service_landing_page() -> None:
     assert 'class="process-list"' in response.text
     css = (Path(__file__).resolve().parents[1] / "app" / "static" / "css" / "site.css").read_text(encoding="utf-8")
     assert '.integration-section .process-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));' in css
-    assert 'color-scheme: dark' in css
-    assert '--pantone-blue: #5147d8' in css
+    assert 'color-scheme: light' in css
+    assert '--accent: #484e91' in css
     assert '--pantone-orange: #ff7138' in css
-    assert '--pantone-light: #f1f0e9' in css
-    assert '--pantone-green: #19aa73' in css
-    assert '.services-section { position: relative; isolation: isolate;' in css
+    assert '--surface: #fff' in css
+    assert all('gradient(' in line for line in css.splitlines() if '#d5ed37' in line)
     assert '.demo-section { position: relative; isolation: isolate;' in css
-    assert '.button-primary { background: var(--green); color: #10131d; }' in css
-    assert '.service-details h4, .service-result h4' in css
+    assert '.button-primary { background: var(--accent); color: #fff; }' in css
     assert '.integration-section .process-list li > div::before' in css
     assert '.demo-section::after { position: absolute; z-index: -2;' in css
     assert 'radial-gradient(ellipse 55% 68% at 50% 0%, #5147d8' in css
     assert 'radial-gradient(ellipse 62.1% 78.2% at 4% 90%, #ff7138' in css
     assert 'radial-gradient(ellipse 62.1% 78.2% at 92% 100%, #d5ed37' in css
-    assert '.services-section { position: relative; isolation: isolate;' in css
-    assert 'radial-gradient(ellipse 32% 40% at 8% 10%, #ff7138' in css
-    assert 'radial-gradient(ellipse 30% 38% at 83% 15%, #d5ed37' in css
-    assert 'radial-gradient(ellipse 34% 42% at 25% 92%, #d5ed37' in css
-    assert 'radial-gradient(ellipse 31% 40% at 92% 87%, #ff7138' in css
+    assert ".services-section::" not in css
+    assert "background: var(--paper)" in css.split(".services-section {", 1)[1].split("}", 1)[0]
     assert '.demo-section::before' in css
     assert 'feTurbulence' in css
     assert 'opacity: .82' in css
     assert 'baseFrequency=\'2.2\'' in css
-    assert css.count("baseFrequency='2.2'") == 3
     assert '.intro-strip { position: relative; isolation: isolate;' in css
     assert 'background: linear-gradient(90deg, #ff7138 0%, #ff7138 18%, #5147d8 43%, #5147d8 76%, #d5ed37 100%)' in css
     assert '.intro-strip::before' in css
-    assert css.count("baseFrequency='2.2'") == 3
+    assert css.count("baseFrequency='2.2'") == 2
     assert 'background-size: 72px 72px' in css
     assert 'animation: demo-gradient-orbit' not in css
     assert 'at 4% 90%, #ff7138' in css
@@ -110,8 +100,111 @@ def test_home_page_renders_service_landing_page() -> None:
     assert 'background-image: linear-gradient(118deg, #d5ed37 0%, #ff7138 50%, #5147d8 100%)' not in css
     assert '.demo-section { position: relative;' in css
     assert '.integration-section .process-list li:last-child::after { display: block; }' in css
-    assert 'border-radius: 0 !important' in css
+    assert 'border-radius: 0 !important' not in css
     assert 'list-style: none' in css
+
+
+def test_navigation_and_chat_are_scoped_to_the_correct_pages() -> None:
+    paths = ("/", "/solutions", "/about", "/faq")
+    for path in paths:
+        response = client.get(path)
+        assert response.status_code == 200
+        html = response.text
+        assert html.count('aria-current="page"') == 1
+        assert f'href="{path}" aria-current="page"' in html
+        for target in paths:
+            assert f'href="{target}"' in html
+        footer = html.split("<footer", 1)[1].split("</footer>", 1)[0]
+        assert 'href="https://t.me/Uldinium"' in footer
+        assert 'href="mailto:rado.ai@gmail.com"' in footer
+        assert "hello@example.com" not in html and "@your_username" not in html
+        assert html.count("<h1 ") == 1
+        assert 'id="language-toggle"' in html
+        assert ('id="consultation"' in html) == (path == "/")
+        assert ("/js/chat.js" in html) == (path == "/")
+        assert ("/js/portfolio.js" in html) == (path == "/solutions")
+        assert ("/js/showcase.js" in html) == (path in ("/", "/solutions"))
+    assert client.get("/missing-page").status_code == 404
+
+
+def test_about_and_faq_are_bilingual() -> None:
+    about = client.get("/about").text
+    assert "Hi, I’m Roman" in about and "Привет, я Роман" in about
+    assert "/images/roman-portrait-natural.webp" in about
+    assert 'width="1122" height="1402"' in about
+    assert "FOUNDER OF RADO AI" in about and "ОСНОВАТЕЛЬ RADO AI" in about
+    assert 'class="button button-primary" href="/solutions"' in about
+    assert 'href="/#consultation"' in about
+    assert "Discuss a project" in about and "Обсудить проект" in about
+    assert about.count('class="water-current"') == 1
+    portrait = client.get("/static/images/roman-portrait-natural.webp")
+    assert portrait.status_code == 200
+    assert portrait.headers["content-type"] == "image/webp"
+    html = client.get("/faq").text
+    assert 'href="/#consultation"' in html
+    assert html.count("<details") == html.count("<summary>") == 11
+    assert html.count("<details>") == 11
+    assert "<details open" not in html
+    assert "website without AI" in html and "сайта без AI" in html
+    assert "start at $200" in html and "от $200" in html
+    assert "at least one week" in html and "одна неделя" in html
+    assert "50% advance" not in html and "$300" not in html
+    assert "water-current" not in html and "intro-strip" not in html
+    assert "OpenAI" in html and "закрытом контуре" in html
+
+
+def test_portfolio_categories_show_only_the_industry() -> None:
+    html = client.get("/solutions").text
+    assert html.count('class="service-kicker"') == 4
+    assert "КОНЦЕПЦИЯ" not in html and "CONCEPT" not in html
+    for industry in ("ГОСТИНИЧНЫЙ БИЗНЕС", "ИНТЕРНЕТ-МАГАЗИН", "ЛОГИСТИКА", "УПРАВЛЕНИЕ ПРОДАЖАМИ",
+                     "HOSPITALITY", "E-COMMERCE", "LOGISTICS", "SALES"):
+        assert f'="{industry}"' in html
+
+
+def test_home_slides_link_to_bilingual_projects() -> None:
+    home = client.get("/").text
+    html = client.get("/solutions").text
+    assert "RADO AI | Portfolio" in html and "RADO AI | Портфолио" in html
+    assert "How AI solves everyday business problems" in html
+    assert "Как AI решает задачи бизнеса" in html
+    assert html.count('class="service-card"') == 4
+    for slug in ("bereg", "ridge", "route"):
+        assert f'href="/solutions#{slug}"' in home
+        assert f'class="service-card" id="{slug}"' in html
+    assert 'id="image-viewer"' in html and "/js/portfolio.js" in html
+    assert html.count("data-image=") == 20
+    assert 'data-demo="bereg-2"' in home
+    assert 'data-demo="ridge-2"' in home
+    assert 'data-demo="route-3"' in home
+    assert 'data-demo="knowledge"' not in home
+    assert "nexus" not in home.lower()
+    for slug, en, ru in [("route", "Delivery report", "Отчёт о доставке"),
+                         ("nexus", "Sales insights", "Анализ продаж")]:
+        card = html.split(f'id="{slug}"', 1)[1].split("</article>", 1)[0]
+        assert card.count('class="showcase-slide"') == 5
+        assert card.count("<h3>") == 3
+        assert en in card and ru in card
+    ridge = html.split('id="ridge"', 1)[1].split("</article>", 1)[0]
+    assert ridge.count('class="showcase-slide"') == 5
+    assert ridge.count("<h3>") == 3
+    assert "Код обмена" in ridge and "Exchange code" in ridge
+    assert 'href="/#consultation"' not in ridge
+    assert 'data-demo="support"' not in home
+    assert "Тихий берег" in html and "Quiet Shore" in html
+    case = html.split('id="bereg"', 1)[1].split("</article>", 1)[0]
+    assert 'href="/#consultation"' not in case
+    assert "Данные из чата" in case and "Details from chat" in case
+    for token in ("₽", "стоимост", "доплат", "бюджет", "price", "pet fee"):
+        assert token not in case.lower()
+    for slug in ("support", "inbox", "knowledge"):
+        assert f'id="{slug}"' not in html
+    for name in (f"{slug}-{n}" for slug in ("bereg", "ridge", "route", "nexus") for n in range(1, 6)):
+        assert f'data-image="{name}"' in html
+        for language in ("en", "ru"):
+            image = client.get(f"/static/images/{name}-{language}.webp")
+            assert image.status_code == 200
+            assert image.content[8:12] == b"WEBP"
 
 
 def test_motion_script_respects_reduced_motion_and_reveals_on_scroll() -> None:
@@ -165,8 +258,8 @@ def test_chat_frontend_renders_slots_and_posts_booking_details() -> None:
     assert ".telegram-confirmation-link," in css
     confirmation_styles = css.split(".telegram-confirmation-link,", 1)[1].split(".telegram-confirmation-retry", 1)[0]
     assert "text-decoration: none" in confirmation_styles
-    assert "color: #171b2a" in confirmation_styles
-    assert "background: var(--green)" in confirmation_styles
+    assert "color: #fff" in confirmation_styles
+    assert "background: var(--accent)" in confirmation_styles
 
 
 def test_chat_keeps_initial_welcome_message_on_reload() -> None:
@@ -274,9 +367,9 @@ def test_rado_favicon_is_served_as_svg() -> None:
 
     assert response.status_code == 200
     assert "image/svg+xml" in response.headers["content-type"]
-    assert 'fill="#10131d"' in response.text
-    assert 'fill="#d5ed37"' in response.text
-    assert 'font-weight="800"' in response.text
+    assert 'fill="#1c2030"' in response.text
+    assert '<path fill="#fff"' in response.text
+    assert "#d5ed37" not in response.text
 
 
 def test_consultant_prompt_file_is_available_and_non_empty() -> None:
