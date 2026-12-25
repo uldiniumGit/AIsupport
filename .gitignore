@@ -7,6 +7,12 @@ deploy/secrets/*.json
 !deploy/secrets/.gitkeep
 .env.prod.example
 RADO_AI_OPERATIONS_LOCAL.md
+AGENTS.md
+**/AGENTS.md
+CLAUDE.md
+**/CLAUDE.md
+CONTEXT.md
+**/CONTEXT.md
 .venv/
 __pycache__/
 *.py[cod]
