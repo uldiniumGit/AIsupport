@@ -116,7 +116,9 @@ def test_navigation_and_chat_are_scoped_to_the_correct_pages() -> None:
             assert f'href="{target}"' in html
         footer = html.split("<footer", 1)[1].split("</footer>", 1)[0]
         assert 'href="https://t.me/Uldinium"' in footer
-        assert 'href="mailto:rado.ai@gmail.com"' in footer
+        email = "rado.ai.development@gmail.com"
+        assert f'href="mailto:{email}"' in footer
+        assert email in footer.split(f'href="mailto:{email}"', 1)[1].split("</a>", 1)[0]
         assert "hello@example.com" not in html and "@your_username" not in html
         assert html.count("<h1 ") == 1
         assert 'id="language-toggle"' in html
@@ -130,14 +132,14 @@ def test_navigation_and_chat_are_scoped_to_the_correct_pages() -> None:
 def test_about_and_faq_are_bilingual() -> None:
     about = client.get("/about").text
     assert "Hi, I’m Roman" in about and "Привет, я Роман" in about
-    assert "/images/roman-portrait-natural.webp" in about
-    assert 'width="1122" height="1402"' in about
+    assert "/images/roman-escalator.webp" in about
+    assert 'width="2160" height="1440"' in about
     assert "FOUNDER OF RADO AI" in about and "ОСНОВАТЕЛЬ RADO AI" in about
     assert 'class="button button-primary" href="/solutions"' in about
     assert 'href="/#consultation"' in about
     assert "Discuss a project" in about and "Обсудить проект" in about
     assert about.count('class="water-current"') == 1
-    portrait = client.get("/static/images/roman-portrait-natural.webp")
+    portrait = client.get("/static/images/roman-escalator.webp")
     assert portrait.status_code == 200
     assert portrait.headers["content-type"] == "image/webp"
     html = client.get("/faq").text

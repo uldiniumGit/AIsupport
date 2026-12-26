@@ -7,7 +7,7 @@
     {% if csrf_cookie_name %}<meta name="csrf-cookie-name" content="{{ csrf_cookie_name }}">{% endif %}
     <title data-en="RADO AI | {{ title_en }}" data-ru="RADO AI | {{ title_ru }}">RADO AI | {{ title_en }}</title>
     <link rel="icon" type="image/svg+xml" href="{{ url_for('static', path='/favicon.svg') }}?v=graphite">
-    <link rel="stylesheet" href="{{ url_for('static', path='/css/site.css') }}?v=light-18">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/site.css') }}?v=light-19">
   </head>
   <body id="top">
     {% macro bilingual(en, ru) -%}
@@ -37,12 +37,13 @@
           </svg>
           @Uldinium
         </a>
-        <a href="mailto:rado.ai@gmail.com">
+        {% set contact_email = "rado.ai.development@gmail.com" %}
+        <a href="mailto:{{ contact_email }}">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
             <rect x="2" y="5" width="20" height="14" rx="2"/>
             <path d="m3 6 9 7 9-7"/>
           </svg>
-          rado.ai@gmail.com
+          {{ contact_email }}
         </a>
       </div>
       <a href="#top" data-en="Back to top ↑" data-ru="Наверх ↑">Back to top ↑</a>

@@ -157,6 +157,10 @@ h1 em, h2 em { color: var(--accent); font-weight: 700; }
 .portrait {
   width: 100%;
   height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  object-position: 60% center;
+  scale: -1 1;
   justify-self: center;
   border-radius: var(--radius-panel);
   box-shadow: 0 14px 38px rgb(83 72 158 / 13%), 0 3px 10px rgb(83 72 158 / 5%);
