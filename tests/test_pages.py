@@ -142,6 +142,10 @@ def test_about_and_faq_are_bilingual() -> None:
     portrait = client.get("/static/images/roman-escalator.webp")
     assert portrait.status_code == 200
     assert portrait.headers["content-type"] == "image/webp"
+    css = client.get("/static/css/site.css").text
+    portrait_styles = css.split(".portrait {", 1)[1].split("}", 1)[0]
+    assert "filter: saturate(.68) brightness(1.04);" in portrait_styles
+    assert "scale: -1 1;" in portrait_styles
     html = client.get("/faq").text
     assert 'href="/#consultation"' in html
     assert html.count("<details") == html.count("<summary>") == 11
